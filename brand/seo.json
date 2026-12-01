@@ -1,0 +1,58 @@
+{
+  "siteUrl": "https://todo-user.example",
+  "locale": "en-US",
+  "title": "AC Repair Austin | Flat-Price Repair | Salazar Air & Cooling",
+  "description": "Family-run AC repair in South Austin since 2011. NATE-certified techs show you the problem and a flat price before work starts. Book your visit online.",
+  "primaryKeyword": "ac repair austin",
+  "aiCrawlers": "allow",
+  "business": {
+    "schemaType": "HVACBusiness",
+    "name": "Salazar Air & Cooling",
+    "telephone": "(512) 555-0148",
+    "email": "hello@salazar-air.example",
+    "address": {
+      "streetAddress": "2417 Ferndale Ln, Suite B",
+      "addressLocality": "Austin",
+      "addressRegion": "TX",
+      "postalCode": "78745",
+      "addressCountry": "US"
+    },
+    "areaServed": [
+      "Austin, TX"
+    ],
+    "openingHours": [
+      "Mo-Sa 07:00-19:00"
+    ],
+    "priceRange": "$89–$129+"
+  },
+  "faq": [
+    {
+      "question": "Can you come out today?",
+      "answer": "Same day when we can. Book online or call (512) 555-0148, and Mateo will fit you into the next open dispatch window. For a no-cooling emergency after hours, call the same number. We answer 24/7."
+    },
+    {
+      "question": "What does it cost before you even look?",
+      "answer": "An AC repair visit starts with an $89 diagnostic. Maintenance and cleaning starts from $129. A new unit quote is free and done on site."
+    },
+    {
+      "question": "Will you try to sell me a whole new system?",
+      "answer": "Repair comes first. Your tech shows you the amp draw and coil condition, then gives you a flat price before any work starts. If you want to replace an old unit, we measure, show you the numbers and quote a flat price."
+    },
+    {
+      "question": "Is a tune-up just a sales visit?",
+      "answer": "No. Maintenance is coil cleaning, a condensate line flush and an amp-draw check before summer hits, from $129."
+    },
+    {
+      "question": "Do you serve my area?",
+      "answer": "We serve South Austin ZIPs 78704, 78744, 78745, 78748, 78749. We're based in South Austin. Not sure? Call us at (512) 555-0148."
+    },
+    {
+      "question": "Are your techs certified?",
+      "answer": "Yes. All three of our techs are NATE-certified, and we're licensed under TACLA #00000 (demo)."
+    },
+    {
+      "question": "Do you work on heating or commercial systems?",
+      "answer": "No. We only work on home air conditioning."
+    }
+  ]
+}

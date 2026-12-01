@@ -1,0 +1,678 @@
+{
+  "name": "SalazarAC",
+  "nodes": [
+    {
+      "id": "45f25602-aed5-4355-84ae-69f968b1c638",
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.2,
+      "position": [
+        -384,
+        -32
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "1db25035-944c-4130-9975-396564af977c",
+        "options": {}
+      }
+    },
+    {
+      "id": "b35cfb3a-2ee5-4ea4-9a26-64d0a3cb3b6c",
+      "name": "If",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "executeOnce": false,
+      "position": [
+        -160,
+        -32
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "ff6770e5-4789-4f1c-9767-cf591e2a5d62",
+              "leftValue": "={{ $json.headers['x-booking-secret'] }}",
+              "rightValue": "={{ $env.BOOKING_SECRET }}",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            },
+            {
+              "id": "b7646424-2d7e-45aa-98ab-f1cf0f3d8605",
+              "leftValue": "={{ $json.headers['x-booking-secret'] }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "6028808b-8740-414a-8cdd-155e5a2085b6",
+      "name": "Insert row",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1648,
+        -208
+      ],
+      "parameters": {
+        "dataTableId": { "__rl": true, "mode": "id", "value": "YOUR_DATA_TABLE_ID" },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "lead": "={{ $json.output.lead }}",
+            "requestId": "={{ $('Webhook').item.json.body.requestId }}",
+            "review_status": "={{ $json.review_status }}",
+            "ai_lead": "={{ $json.output.lead }}",
+            "zip": "={{ $('Webhook').item.json.body.zip }}",
+            "tech_brief": "={{ JSON.stringify($json.output.tech_brief) }} ",
+            "unit_age": "={{ $('Webhook').item.json.body.unit_age }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "lead",
+              "displayName": "lead",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "requestId",
+              "displayName": "requestId",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "review_status",
+              "displayName": "review_status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "ai_lead",
+              "displayName": "ai_lead",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "zip",
+              "displayName": "zip",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "tech_brief",
+              "displayName": "tech_brief",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "unit_age",
+              "displayName": "unit_age",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "e1ea4e38-d367-4212-8c96-7f499e0d9889",
+      "name": "If1",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "alwaysOutputData": false,
+      "position": [
+        304,
+        -176
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "dd574cd8-b8b7-4971-b304-8405058b1536",
+              "leftValue": "={{ $json }}",
+              "rightValue": "",
+              "operator": {
+                "type": "object",
+                "operation": "empty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      }
+    },
+    {
+      "id": "61622c84-d30f-4868-b6d2-89f42727c041",
+      "name": "Get requestId row",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "alwaysOutputData": true,
+      "position": [
+        112,
+        -176
+      ],
+      "parameters": {
+        "operation": "get",
+        "dataTableId": { "__rl": true, "mode": "id", "value": "YOUR_DATA_TABLE_ID" },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "requestId",
+              "keyValue": "={{ $json.body.requestId }}"
+            },
+            {
+              "keyName": "createdAt",
+              "condition": "gt",
+              "keyValue": "={{ $now.minus({ hours: 24 }).toISO() }}"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "7e68600f-0236-4e84-8af0-b1f5e8918ec7",
+      "name": "Send a message",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.7,
+      "onError": "continueRegularOutput",
+      "position": [
+        1968,
+        -288
+      ],
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "YOUR_SLACK_CHANNEL_ID"
+        },
+        "messageType": "block",
+        "blocksUi": "={\n  \"blocks\": [\n    {\n      \"type\": \"header\",\n      \"text\": {\n        \"type\": \"plain_text\",\n        \"text\": \"🚨 {{ $json.output?.lead || $json.lead }} lead: {{ $('Webhook').item.json.body.service }}{{ $json.review_status === 'needs-review' ? ' — NEEDS REVIEW' : '' }}\",\n        \"emoji\": true\n      }\n    },\n    {\n      \"type\": \"section\",\n      \"fields\": [\n        {\n          \"type\": \"mrkdwn\",\n          \"text\": \"*Name:*\\n{{ $('Webhook').item.json.body.name }}\"\n        },\n        {\n          \"type\": \"mrkdwn\",\n          \"text\": \"*Phone:*\\n{{ $('Webhook').item.json.body.phone }}\"\n        },\n        {\n          \"type\": \"mrkdwn\",\n          \"text\": \"*Email:*\\n{{ $('Webhook').item.json.body.email }}\"\n        },\n        {\n          \"type\": \"mrkdwn\",\n          \"text\": \"*Zip:*\\n{{ $('Webhook').item.json.body.zip }}\"\n        },\n        {\n          \"type\": \"mrkdwn\",\n          \"text\": \"*Unit age:*\\n{{ $('Webhook').item.json.body.unit_age }}\"\n        },\n        {\n          \"type\": \"mrkdwn\",\n          \"text\": \"*After hours:*\\n{{ $('Webhook').item.json.body.afterHours }}\"\n        }\n      ]\n    },\n    {\n      \"type\": \"divider\"\n    },\n    {\n      \"type\": \"section\",\n      \"text\": {\n        \"type\": \"mrkdwn\",\n        \"text\": \"*Tech brief:*\\n{{ $('Mark ok').item.json.output.tech_brief.likely_check }}\\n{{ $('Mark ok').item.json.output.tech_brief.one_line_summary }}\"\n      }\n    },\n    {\n      \"type\": \"section\",\n      \"text\": {\n        \"type\": \"mrkdwn\",\n        \"text\": \"*Message:*\\n> {{ $('Webhook').item.json.body.issue }}\"\n      }\n    },\n    {\n      \"type\": \"context\",\n      \"elements\": [\n        {\n          \"type\": \"mrkdwn\",\n          \"text\": \"lead={{ $json.output?.lead || $json.lead }} conf= {{ $('Mark ok').item.json.output.confidence }} safety={{ $('Mark ok').item.json.output.safety_flag }} flip={{ $('Mark ok').item.json.output.flip_opportunity }} | {{ $('Webhook').item.json.body.utm_source }} / {{ $('Webhook').item.json.body.utm_campaign }} | {{ $json.requestId }}\"\n        }\n      ]\n    }\n  ]\n}",
+        "text": "={\n  \"blocks\": [\n    {\n      \"type\": \"header\",\n      \"text\": {\n        \"type\": \"plain_text\",\n        \"text\": \"🚨 {{ $json.output?.lead || $json.lead }} lead: {{ $('Webhook').item.json.body.service }}{{ $json.review_status === 'needs-review' ? ' — NEEDS REVIEW' : '' }}\",\n        \"emoji\": true\n      }\n    },\n    {\n      \"type\": \"section\",\n      \"fields\": [\n        {\n          \"type\": \"mrkdwn\",\n          \"text\": \"*Name:*\\n{{ $('Webhook').item.json.body.name }}\"\n        },\n        {\n          \"type\": \"mrkdwn\",\n          \"text\": \"*Phone:*\\n{{ $('Webhook').item.json.body.phone }}\"\n        },\n        {\n          \"type\": \"mrkdwn\",\n          \"text\": \"*Email:*\\n{{ $('Webhook').item.json.body.email }}\"\n        },\n        {\n          \"type\": \"mrkdwn\",\n          \"text\": \"*Zip:*\\n{{ $('Webhook').item.json.body.zip }}\"\n        },\n        {\n          \"type\": \"mrkdwn\",\n          \"text\": \"*Unit age:*\\n{{ $('Webhook').item.json.body.unit_age }}\"\n        },\n        {\n          \"type\": \"mrkdwn\",\n          \"text\": \"*After hours:*\\n{{ $('Webhook').item.json.body.afterHours }}\"\n        }\n      ]\n    },\n    {\n      \"type\": \"divider\"\n    },\n    {\n      \"type\": \"section\",\n      \"text\": {\n        \"type\": \"mrkdwn\",\n        \"text\": \"*Tech brief:*\\n{{ $json.output?.tech_brief?.likely_check || $json.tech_brief?.likely_check || '' }}\\n{{ $json.output?.tech_brief?.one_line_summary || $json.tech_brief?.one_line_summary || '' }}\"\n      }\n    },\n    {\n      \"type\": \"section\",\n      \"text\": {\n        \"type\": \"mrkdwn\",\n        \"text\": \"*Message:*\\n> {{ $('Webhook').item.json.body.issue }}\"\n      }\n    },\n    {\n      \"type\": \"context\",\n      \"elements\": [\n        {\n          \"type\": \"mrkdwn\",\n          \"text\": \"lead={{ $json.output?.lead || $json.lead }} conf={{ $json.output?.confidence || $json.confidence }} safety={{ $json.output?.safety_flag || $json.safety_flag }} flip={{ $json.output?.flip_opportunity || $json.flip_opportunity }} | {{ $('Webhook').item.json.body.utm_source }} / {{ $('Webhook').item.json.body.utm_campaign }} | {{ $json.requestId }}\"\n        }\n      ]\n    }\n  ]\n}",
+        "otherOptions": {
+          "includeLinkToWorkflow": false
+        }
+      },
+      "credentials": {
+        "slackApi": {
+          "id": "YOUR_CREDENTIAL_ID",
+          "name": "Slack account"
+        }
+      }
+    },
+    {
+      "id": "c21584c8-b73a-4f59-a7b0-20a8e81159e7",
+      "name": "HTTP Request",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "onError": "continueErrorOutput",
+      "position": [
+        1968,
+        -80
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.hubapi.com/crm/v3/objects/contacts/batch/upsert",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "hubspotAppToken",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"inputs\": [\n    {\n      \"idProperty\": \"email\",\n      \"id\": \"{{ $('Webhook').item.json.body.email }}\",\n      \"properties\": {\n        \"email\": \"{{ $('Webhook').item.json.body.email }}\",\n        \"phone\": \"{{ $('Webhook').item.json.body.phone }}\",\n        \"firstname\": \"{{ $('Webhook').item.json.body.name.split(' ')[0] }}\",\n        \"lastname\": \"{{ $('Webhook').item.json.body.name.split(' ').slice(1).join(' ') }}\",\n        \"service\": \"{{ $('Webhook').item.json.body.service }}\",\n        \"issue\": \"{{ $('Webhook').item.json.body.issue }}\",\n        \"zip\": \"{{ $('Webhook').item.json.body.zip }}\",\n        \"unit_age\": \"{{ $('Webhook').item.json.body.unit_age }}\",\n        \"afterhours\": \"{{ $('Webhook').item.json.body.afterHours }}\",\n        \"utm_source\": \"{{ $('Webhook').item.json.body.utm_source }}\",\n        \"utm_medium\": \"{{ $('Webhook').item.json.body.utm_medium }}\",\n        \"utm_campaign\": \"{{ $('Webhook').item.json.body.utm_campaign }}\",\n        \"page_url\": \"{{ $('Webhook').item.json.body.page_url }}\",\n        \"requestid\": \"{{ $json.requestId }}\",\n        \"ai_lead\": \"{{ $json.ai_lead }}\",\n        \"review_status\": \"{{ $json.review_status }}\",\n        \"submitted_at\": \"{{ $('Webhook').item.json.body.submitted_at }}\"\n      }\n    }\n  ]\n}",
+        "options": {}
+      },
+      "credentials": {
+        "hubspotAppToken": {
+          "id": "YOUR_CREDENTIAL_ID",
+          "name": "HubSpot Service Key account"
+        }
+      }
+    },
+    {
+      "id": "496298da-d0e5-405e-8947-c44bb0fc4623",
+      "name": "Send a new email",
+      "type": "n8n-nodes-resend.resend",
+      "typeVersion": 2,
+      "position": [
+        2512,
+        -96
+      ],
+      "parameters": {
+        "additionalOptions": {},
+        "authentication": "apiKey",
+        "from": "Salazar Air & Cooling <onboarding@resend.dev>",
+        "html": "={{ (() => {\n  const wb = $('Webhook').first().json;\n  const body = wb.body ?? wb;\n  const rawName = String(body.name || 'there').trim();\n  const rawEmail = String(body.email || '').trim();\n  const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\"/g, '&quot;');\n  const name = esc(rawName);\n  const calBase = 'https://cal.com/rigel-cabaya-56hsmn/book';\n  const params = [];\n  if (rawName) params.push('name=' + encodeURIComponent(rawName));\n  if (rawEmail) params.push('email=' + encodeURIComponent(rawEmail));\n  const calUrl = params.length ? calBase + '?' + params.join('&') : calBase;\n  const calUrlEsc = esc(calUrl);\n\n  const row = $('Insert row').first().json;\n  const isOk = row.review_status === 'ok';\n  const rawLead = String(row.ai_lead || '').toLowerCase();\n  const tier = isOk && ['urgent', 'hot', 'warm'].includes(rawLead) ? rawLead : 'holding';\n\n  const config = {\n    urgent: {\n      badge: 'REPAIR / EMERGENCY REQUEST LOGGED',\n      badgeBg: '#fdeae1',\n      badgeBorder: '#b53a0c',\n      badgeColor: '#b53a0c',\n      headline: `Got it, ${name} &mdash; your repair request is in.`,\n      intro: 'Mateo and our South Austin dispatch board have your details. If your AC is out right now or you need immediate dispatch, call <a href=\"tel:+15125550148\" style=\"font-family:ui-monospace,Consolas,monospace;font-size:14px;color:#00669d;text-decoration:none;border-bottom:1px solid #d6cdbf;\">(512) 555-0148</a> &mdash; we answer 24/7.',\n      steps: [\n        '$89 diagnostic, waived with repair &mdash; with no after-hours markups.',\n        'Before the truck pulls up, you get a text with your tech&rsquo;s name.',\n        'On site, your tech shows you the amp draw and coil condition, then writes a flat price before any work starts.'\n      ]\n    },\n    hot: {\n      badge: 'FREE ON-SITE MEASUREMENT CONFIRMED',\n      badgeBg: '#fdf0d6',\n      badgeBorder: '#9a5200',\n      badgeColor: '#9a5200',\n      headline: `Got it, ${name} &mdash; we&rsquo;re ready to measure your system.`,\n      intro: 'We don&rsquo;t guess tonnage. Your Comfort Advisor will run a room-by-room heat-load calculation and inspect your attic ducts on site.',\n      steps: [\n        'Free on-site quote with side-by-side flat options that fit your electrical panel.',\n        'Before we arrive, you get a text with your advisor&rsquo;s name.',\n        'Zero commission pressure, and nobody calls to chase you while you decide.'\n      ]\n    },\n    warm: {\n      badge: 'MAINTENANCE REQUEST RECEIVED',\n      badgeBg: '#e4f3e8',\n      badgeBorder: '#1b7339',\n      badgeColor: '#1b7339',\n      headline: `Got it, ${name} &mdash; we&rsquo;ve logged your tune-up request.`,\n      intro: 'Austin pollen and dust clog condenser fins every season. We&rsquo;ll get your system cleaned, flushed, and tested before the heat peaks.',\n      steps: [\n        'Outdoor coil wash, condensate drain line flush, and float-switch test &mdash; starting from $129.',\n        'Before the truck pulls up, you get a text with your tech&rsquo;s name.',\n        'Written amp-draw readings left with you &mdash; never a sales pitch.'\n      ]\n    },\n    holding: {\n      badge: 'REQUEST RECEIVED',\n      badgeBg: '#fcf6ed',\n      badgeBorder: '#d6cdbf',\n      badgeColor: '#4d4740',\n      headline: `Got it, ${name} &mdash; your request is in.`,\n      intro: 'Our team is reviewing your details and will follow up shortly. Need to reach us sooner? Call <a href=\"tel:+15125550148\" style=\"font-family:ui-monospace,Consolas,monospace;font-size:14px;color:#00669d;text-decoration:none;border-bottom:1px solid #d6cdbf;\">(512) 555-0148</a>.',\n      steps: [\n        'Before the truck pulls up, you get a text with your tech&rsquo;s name.',\n        'Flat price written before any work starts &mdash; no surprise fees when the job wraps.',\n        'Family-run in South Austin since 2011. We only work on home air conditioning.'\n      ]\n    }\n  }[tier];\n\n  const stepsHtml = config.steps.map((text, i) => {\n    const border = i < config.steps.length - 1 ? 'border-bottom:1px solid #d6cdbf;' : '';\n    return `\n              <tr>\n                <td width=\"34\" valign=\"top\" style=\"width:34px;${border}padding:14px 0;font-family:ui-monospace,Consolas,monospace;font-size:10px;line-height:1.9;letter-spacing:0.06em;color:#00669d;\">0${i + 1}</td>\n                <td valign=\"top\" style=\"${border}padding:14px 0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;font-size:13.5px;line-height:1.6;font-weight:400;color:#4d4740;\">${text}</td>\n              </tr>`;\n  }).join('');\n\n  return `<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">\n<meta name=\"color-scheme\" content=\"light\">\n<meta name=\"supported-color-schemes\" content=\"light\">\n</head>\n<body style=\"margin:0;padding:0;background:#ffffff;\">\n\n<table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" style=\"width:100%;background:#ffffff;border-collapse:collapse;\">\n  <tr>\n    <td align=\"center\" style=\"background:#ffffff;padding:28px 16px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;\">\n\n      <!--[if mso]><table role=\"presentation\" width=\"600\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\"><tr><td><![endif]-->\n\n      <table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" style=\"width:100%;max-width:600px;border-collapse:separate;border-spacing:0;background:#ffffff;border:1px solid #d6cdbf;border-radius:10px;overflow:hidden;\">\n\n        <!-- Anchored brand header -->\n        <tr>\n          <td bgcolor=\"#00669d\" style=\"background:#00669d;padding:20px 32px;\">\n            <div style=\"font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;font-size:17px;line-height:1.3;font-weight:500;color:#ffffff;letter-spacing:-0.01em;\">Salazar Air &amp; Cooling</div>\n            <div style=\"font-family:ui-monospace,Consolas,monospace;font-size:10.5px;line-height:1.4;color:#d7edf9;letter-spacing:0.06em;padding-top:6px;\">South Austin &middot; Family-run since 2011</div>\n          </td>\n        </tr>\n\n        <!-- Hero -->\n        <tr>\n          <td style=\"background:#ffffff;padding:34px 32px 30px;\">\n            <table role=\"presentation\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" style=\"border-collapse:separate;\">\n              <tr>\n                <td style=\"background:${config.badgeBg};border:1px solid ${config.badgeBorder};border-radius:8px;padding:5px 10px;font-family:ui-monospace,Consolas,monospace;font-size:9.5px;line-height:1.3;letter-spacing:0.1em;color:${config.badgeColor};\">${config.badge}</td>\n              </tr>\n            </table>\n\n            <h1 style=\"margin:20px 0 14px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;font-size:26px;line-height:1.25;font-weight:300;color:#12100e;letter-spacing:-0.015em;\">${config.headline}</h1>\n\n            <p style=\"margin:0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;font-size:15px;line-height:1.7;font-weight:400;color:#4d4740;\">${config.intro}</p>\n          </td>\n        </tr>\n\n        <!-- CTA band -->\n        <tr>\n          <td bgcolor=\"#fcf6ed\" style=\"background:#fcf6ed;border-top:1px solid #d6cdbf;border-bottom:1px solid #d6cdbf;padding:26px 32px;\">\n            <div style=\"font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;font-size:15px;line-height:1.4;font-weight:500;color:#12100e;padding-bottom:8px;\">Still need to pick a time?</div>\n            <div style=\"font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;font-size:13.5px;line-height:1.65;font-weight:400;color:#4d4740;padding-bottom:20px;\">If you already selected a window on our site, you&rsquo;re all set. Otherwise, claim an open 2-hour arrival window below:</div>\n\n            <table role=\"presentation\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" style=\"border-collapse:separate;\">\n              <tr>\n                <td bgcolor=\"#00669d\" style=\"background:#00669d;border-radius:9999px;padding:12px 22px;\">\n                  <a href=\"${calUrlEsc}\" style=\"font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;font-size:13.5px;line-height:1.4;font-weight:500;color:#ffffff;text-decoration:none;display:inline-block;\">Choose your 2-hour arrival window</a>\n                </td>\n              </tr>\n            </table>\n\n            <div style=\"font-family:ui-monospace,Consolas,monospace;font-size:10.5px;line-height:1.6;color:#4d4740;padding-top:18px;\">Or copy this link into your browser:</div>\n            <div style=\"font-family:ui-monospace,Consolas,monospace;font-size:10.5px;line-height:1.6;color:#00669d;word-break:break-all;padding-top:4px;\"><a href=\"${calUrlEsc}\" style=\"color:#00669d;text-decoration:underline;word-break:break-all;\">${calUrlEsc}</a></div>\n          </td>\n        </tr>\n\n        <!-- What to expect -->\n        <tr>\n          <td style=\"background:#ffffff;padding:32px 32px 30px;\">\n            <div style=\"font-family:ui-monospace,Consolas,monospace;font-size:10px;line-height:1.3;letter-spacing:0.14em;color:#4d4740;padding-bottom:16px;\">WHAT TO EXPECT</div>\n\n            <table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" style=\"width:100%;border-collapse:collapse;\">${stepsHtml}\n            </table>\n          </td>\n        </tr>\n\n        <!-- Footer -->\n        <tr>\n          <td bgcolor=\"#fcf6ed\" style=\"background:#fcf6ed;border-top:1px solid #d6cdbf;padding:26px 32px 28px;\">\n            <div style=\"font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;font-size:13px;line-height:1.4;font-weight:500;color:#12100e;padding-bottom:8px;\">Need to talk to someone?</div>\n            <div style=\"font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;font-size:12px;line-height:1.7;font-weight:400;color:#4d4740;\">Call <a href=\"tel:+15125550148\" style=\"font-family:ui-monospace,Consolas,monospace;font-size:12px;color:#00669d;text-decoration:none;\">(512) 555-0148</a> &middot; Mon&ndash;Sat 7 AM&ndash;7 PM &middot; Emergency line 24/7</div>\n            <div style=\"font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;font-size:11.5px;line-height:1.7;font-weight:400;color:#4d4740;padding-top:12px;\">Salazar Air &amp; Cooling &middot; 2417 Ferndale Ln, Suite B, Austin, TX 78745</div>\n            <div style=\"font-family:ui-monospace,Consolas,monospace;font-size:10.5px;line-height:1.7;color:#4d4740;letter-spacing:0.02em;padding-top:10px;\">Service area: South Austin ZIPs 78704, 78744, 78745, 78748, 78749 &middot; TACLA #00000 (demo)</div>\n          </td>\n        </tr>\n\n      </table>\n\n      <!--[if mso]></td></tr></table><![endif]-->\n\n    </td>\n  </tr>\n</table>\n\n</body>\n</html>`;\n})() }}",
+        "subject": "={{ (() => {\n  const row = $('Insert row').first().json;\n  const status = row.review_status;\n  const tier = status === 'ok' ? String(row.ai_lead || '').toLowerCase() : 'holding';\n  if (tier === 'urgent') return 'We logged your AC repair request — Salazar Air & Cooling';\n  if (tier === 'hot') return 'Your free on-site AC quote request — Salazar Air & Cooling';\n  if (tier === 'warm') return 'Your AC maintenance request is in — Salazar Air & Cooling';\n  return 'We received your request — Salazar Air & Cooling';\n})() }}",
+        "to": "={{ $('Webhook').first().json.body.email }}"
+      },
+      "credentials": {
+        "resendApi": {
+          "id": "YOUR_CREDENTIAL_ID",
+          "name": "Resend account"
+        }
+      }
+    },
+    {
+      "id": "a351307a-1671-41bc-b714-9dae4cd8b88c",
+      "name": "Basic LLM Chain",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "retryOnFail": true,
+      "maxTries": 3,
+      "position": [
+        832,
+        -192
+      ],
+      "parameters": {
+        "promptType": "define",
+        "text": "=You are the SalazarAC dispatcher. Input: service (verbatim dropdown: \"{{ $('Webhook').item.json.body.service }}\"), unit_age (\"{{ $('Webhook').item.json.body.unit_age }}\"), issue ({{ $('Webhook').item.json.body.issue }}), afterHours ({{ $('Webhook').item.json.body.afterHours }}), verified_snippet ({{ $json.verified_snippet }}).  Rules: 1. If verified_snippet starts with \"no_verified_entry\", do NOT name a fault, do NOT infer an error code, do NOT say \"likely a bad capacitor\" or any part name as the cause. Describe only what to bring and what to measure. 2. Otherwise base likely_check only on verified_snippet, never on issue alone. 3. service \"AC Repair & Emergency\" may escalate but never downgrade below urgent. 4. Never output dollar figures, ranges, or \"starting at\" in any field. 5. email_snippet.ack mirrors the visitor's own words; email_snippet.prep_tip is what to do before the tech arrives.  Output STRICT JSON only, no prose, no markdown fences, exactly these 8 keys: {\"lead\": \"urgent|hot|warm\", \"confidence\": 0..1, \"safety_flag\": boolean, \"flip_opportunity\": boolean, \"language\": \"en|es\", \"reason\": \"one line internal\", \"tech_brief\": {\"equipment\": string, \"likely_check\": string, \"one_line_summary\": string}, \"email_snippet\": {\"ack\": string, \"prep_tip\": string}}",
+        "hasOutputParser": true,
+        "messages": {
+          "messageValues": []
+        },
+        "batching": {}
+      }
+    },
+    {
+      "id": "80144e77-c9d8-414a-abc7-9edb3cd06853",
+      "name": "OpenAI Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        832,
+        -16
+      ],
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "=muse-spark-1.3-contributor",
+          "mode": "id"
+        },
+        "responsesApiEnabled": false,
+        "options": {
+          "temperature": 0
+        }
+      },
+      "credentials": {
+        "openAiApi": {
+          "id": "YOUR_CREDENTIAL_ID",
+          "name": "OpenAI account"
+        }
+      }
+    },
+    {
+      "id": "0b832ae6-0da7-476b-b822-bb729889114d",
+      "name": "Lookup fault",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        576,
+        -192
+      ],
+      "parameters": {
+        "jsCode": "const table = [\n  { match: \"warm_air_buzzing_outdoor\", symptoms: [\"warm air\", \"not cooling\", \"buzzing\", \"humming\", \"outdoor unit\"], likely_check: \"Outdoor unit humming without the fan: dual-run capacitor and contactor first. Measure capacitance, inspect for pitted contacts and burnt wiring.\", bring: [\"multimeter with capacitance\", \"capacitor kit\", \"30/40A contactor\"], verified_source: \"residential symptom rule\", safety: false },  { match: \"indoor_ceiling_leak\", symptoms: [\"water\", \"dripping\", \"ceiling\", \"leak\", \"air handler\"],\nlikely_check: \"Condensate drain clog or pan overflow. Clear the line with a drain gun, verify the float switch kills the unit, check the pan for cracks.\", bring: [\"drain gun\", \"nitrogen or CO2\", \"float switch\", \"shop vac\"], verified_source: \"residential symptom rule\", safety: true },\n  { match: \"iced_copper_lines\", symptoms: [\"ice\", \"frozen\", \"frost\", \"copper lines\", \"coil\"], likely_check:\n\"Frozen evaporator from low charge or restricted airflow. Gauges and leak detector before adding anything; check filter and coil for blockage.\", bring: [\"manifold gauges\", \"leak detector\", \"filter\"], verified_source:\n\"residential symptom rule\", safety: false },\n  { match: \"burning_smell\", symptoms: [\"burning\", \"burnt\", \"smoke\", \"scorched\", \"breaker trips\"],\nlikely_check: \"Electrical fault at contactor, wiring or motor windings. Kill power at the breaker before opening panels; inspect insulation and contactor contacts.\", bring: [\"multimeter\", \"clamp meter\", \"contactor\", \"wire nuts\"], verified_source: \"residential symptom rule\", safety: true },  { match: \"no_verified_entry\", symptoms: [], likely_check: \"No verified entry for this symptom or brand+code. Do not name a fault.\", bring: [\"multimeter\", \"manifold gauges\", \"universal diagnostic kit\"], verified_source:\nnull, safety: false }\n];\n\nfunction getBody() {\n  try {\n    const w = $('Webhook').first().json;\n    const b = w.body ?? w;\n    if (b.issue) return b;\n  } catch (e) {}\n  const inp = $input.first().json;\n  return inp.body ?? inp;\n}\n\nconst body = getBody();\nconst issue = String(body.issue ?? \"\").toLowerCase();\n\nfunction brandCodeHit() {\n  const m = issue.match(/\\b([a-z]+)\\s+([a-z0-9]{2,6})\\b/);\n  if (!m) return null;\n  const key = m[1] + \"_\" + m[2];\n}\n\nlet hit = brandCodeHit();\nif (!hit) {\n  hit = table.find(function (r) { return r.match !== \"no_verified_entry\" && r.symptoms.some(function (s) {\nreturn issue.includes(s); }); })\n    ?? table.find(function (r) { return r.match === \"no_verified_entry\"; });\n}\n\nlet snippet;\nif (hit.match === \"no_verified_entry\") {\n  snippet = \"no_verified_entry | likely_check: No verified entry for this symptom or brand+code. Do not name a fault. | bring: multimeter, manifold gauges, universal diagnostic kit | verified_source: none | safety: false\";\n  } else {\n  snippet = hit.match + \" | likely_check: \" + hit.likely_check + \" | bring: \" + hit.bring.join(\", \") + \" |verified_source: \" + hit.verified_source + \" | safety: \" + hit.safety;\n}\n\nreturn [{ json: { verified_snippet: snippet } }];"
+      }
+    },
+    {
+      "id": "1fd84809-b542-41b7-a5da-e2bba2bc51e7",
+      "name": "If2",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        1168,
+        -192
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "b3224bb4-d099-4be3-80cd-6bf01825185d",
+              "leftValue": "={{ $json.output }}",
+              "rightValue": "",
+              "operator": {
+                "type": "object",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "0b948891-f7bc-4ba4-bc35-bfbff1b732c5",
+              "leftValue": "={{ $json.output.confidence }}",
+              "rightValue": 0,
+              "operator": {
+                "type": "number",
+                "operation": "exists",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "46be3975-c8e3-40f1-99b1-18483d0868bd",
+              "leftValue": "={{ $json.output.lead }}",
+              "rightValue": "=^(urgent|hot|warm)$",
+              "operator": {
+                "type": "string",
+                "operation": "regex"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "6c809046-17b3-4ab0-98f7-7fda727d9aa3",
+      "name": "Structured Output Parser1",
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        976,
+        -16
+      ],
+      "parameters": {
+        "schemaType": "manual",
+        "inputSchema": "{\"type\":\"object\",\"properties\":{\"lead\":{\"type\":\"string\",\"enum\":[\"urgent\",\"hot\",\"warm\"]},\"confidence\":{\"type\":\"number\",\"minimum\":0,\"maximum\":1},\"safety_flag\":{\"type\":\"boolean\"},\"flip_opportunity\":{\"type\":\"boolean\"},\"language\":{\"type\":\"string\",\"enum\":[\"en\",\"es\"]},\"reason\":{\"type\":\"string\"},\"tech_brief\":{\"type\":\"object\",\"properties\":{\"equipment\":{\"type\":\"string\"},\"likely_check\":{\"type\":\"string\"},\"one_line_summary\":{\"type\":\"string\"}},\"required\":[\"equipment\",\"likely_check\",\"one_line_summary\"]},\"email_snippet\":{\"type\":\"object\",\"properties\":{\"ack\":{\"type\":\"string\"},\"prep_tip\":{\"type\":\"string\"}},\"required\":[\"ack\",\"prep_tip\"]}},\"required\":[\"lead\",\"confidence\",\"safety_flag\",\"flip_opportunity\",\"language\",\"reason\",\"tech_brief\",\"email_snippet\"]}"
+      }
+    },
+    {
+      "id": "3f02acb1-fd09-410b-ba83-ea249d697937",
+      "name": "QuarantineFlag",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1392,
+        -48
+      ],
+      "parameters": {
+        "jsCode": "const w = $('Webhook').first().json;\nconst body = w.body ?? w;\nconst service = body.service ?? \"\";\nconst unitAge = body.unit_age ?? body.unitAge ?? \"\";\nconst issue = String(body.issue ?? \"\");\nlet safety = false;\ntry { safety = ($('Lookup fault').first().json.verified_snippet ?? \"\").includes(\"| safety: true\"); } catch (e) {}\nconst flip = (service === \"AC Repair & Emergency\" && unitAge === \"10+ yrs\");\nreturn [{ json: { output: {\n  lead: \"warm\", confidence: 0, safety_flag: safety, flip_opportunity: flip,\n  language: \"en\", reason: \"ai-failed-needs-review\",\n  tech_brief: { equipment: \"Residential AC, \" + unitAge, likely_check: \"NEEDS HUMAN REVIEW. No verified fault named.\", one_line_summary: \"NEEDS HUMAN REVIEW: \" + issue },\n  email_snippet: { ack: \"Got it — \" + issue, prep_tip: \"NEEDS HUMAN REVIEW. A specialist is reviewing your request and will confirm details shortly.\" }\n}, review_status: \"needs-review\" } }];"
+      }
+    },
+    {
+      "id": "460e3808-25b5-40c5-877e-bdeeddacff47",
+      "name": "Mark ok",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1392,
+        -320
+      ],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "c989d1c7-d4e8-47cd-931f-23f3e2957484",
+              "name": "review_status",
+              "value": "ok",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      }
+    },
+    {
+      "id": "8dae8825-333b-4789-a512-3e245cefb1cb",
+      "name": "Hubspot note",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "onError": "continueErrorOutput",
+      "position": [
+        2240,
+        -80
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.hubapi.com/crm/v3/objects/tickets",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "hubspotAppToken",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{\n  JSON.stringify({\n    properties: {\n      subject: `${$('Webhook').item.json.body.service} | ${$('Webhook').item.json.body.issue}`,\n      content: `requestId ${$('Insert row').item.json.requestId} | tech: ${$('Insert row').item.json.tech_brief}`,\n      hs_pipeline: \"0\",\n      hs_pipeline_stage: \"1\"\n    },\n    associations: [\n      {\n        to: {\n          id: String($('HTTP Request').item.json.results[0].id)\n        },\n        types: [\n          {\n            associationCategory: \"HUBSPOT_DEFINED\",\n            associationTypeId: 16\n          }\n        ]\n      }\n    ]\n  })\n}}",
+        "options": {}
+      },
+      "credentials": {
+        "hubspotAppToken": {
+          "id": "YOUR_CREDENTIAL_ID",
+          "name": "HubSpot Service Key account"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Get requestId row",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "Insert row": {
+      "main": [
+        [
+          {
+            "node": "Send a message",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If1": {
+      "main": [
+        [
+          {
+            "node": "Lookup fault",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "Get requestId row": {
+      "main": [
+        [
+          {
+            "node": "If1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "Hubspot note",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Basic LLM Chain": {
+      "main": [
+        [
+          {
+            "node": "If2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lookup fault": {
+      "main": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structured Output Parser1": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If2": {
+      "main": [
+        [
+          {
+            "node": "Mark ok",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "QuarantineFlag",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "QuarantineFlag": {
+      "main": [
+        [
+          {
+            "node": "Insert row",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mark ok": {
+      "main": [
+        [
+          {
+            "node": "Insert row",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Hubspot note": {
+      "main": [
+        [
+          {
+            "node": "Send a new email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "errorWorkflow": "YOUR_ERROR_WORKFLOW_ID"
+  }
+}

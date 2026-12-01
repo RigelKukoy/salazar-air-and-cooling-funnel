@@ -1,0 +1,378 @@
+---
+import { ANCHORS, PHONE } from "../lib/business";
+import NavMenu from "../components/NavMenu.tsx";
+
+const links = [
+  { label: "Services", href: `#${ANCHORS.services}` },
+  { label: "About", href: `#${ANCHORS.about}` },
+  { label: "Reviews", href: `#${ANCHORS.reviews}` },
+  { label: "FAQ", href: `#${ANCHORS.faq}` },
+  { label: "Contact", href: `#${ANCHORS.book}` },
+];
+---
+
+<nav class="site-nav" aria-label="Salazar Air &amp; Cooling">
+  <div class="nav-bar site-width">
+    <a class="nav-wordmark" href={`#${ANCHORS.top}`}>
+      <picture>
+        <source media="(min-width: 1024px)" srcset="/brand/logo-bold.svg" />
+        <img src="/brand/logo.svg" alt="SalazarAC" />
+      </picture>
+    </a>
+    <div class="nav-actions">
+      <a class="nav-phone" href={PHONE.href}>Call {PHONE.display}</a>
+      <a class="nav-book" href="#book" data-book>Book Now</a>
+    </div>
+    <NavMenu client:load links={links} />
+  </div>
+</nav>
+
+<style>
+  .site-nav {
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    background: var(--color-surface-paper);
+    /* Own compositor layer: mobile browsers repaint a sticky bar on the main thread during
+       touch momentum scroll otherwise, which reads as the bar shaking. */
+    transform: translateZ(0);
+    will-change: transform;
+  }
+
+  .site-nav[data-scrolled]:not([data-menu-open]) {
+    box-shadow: var(--shadow-nav);
+  }
+
+  .nav-bar {
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-xs);
+    padding-block: var(--space-xs);
+  }
+
+  .nav-wordmark {
+    display: inline-flex;
+    align-items: center;
+    min-height: calc(var(--space-xl) + var(--space-2xs));
+    margin-inline-end: auto;
+    font-family: var(--font-display);
+    font-size: var(--text-body);
+    font-weight: var(--font-weight-medium);
+    line-height: var(--leading-heading);
+    color: var(--color-ink);
+    text-decoration: none;
+    white-space: nowrap;
+  }
+
+  .nav-wordmark img {
+    display: block;
+    height: 28px;
+    width: auto;
+  }
+
+  @media (max-width: 380px) {
+    .nav-wordmark {
+      font-size: var(--text-small);
+    }
+
+    .nav-wordmark img {
+      height: 26px;
+    }
+  }
+
+  .nav-actions {
+    display: flex;
+    flex: 0 0 auto;
+    align-items: center;
+    gap: var(--space-xs);
+  }
+
+  .nav-phone {
+    display: none;
+    align-items: center;
+    min-height: calc(var(--space-xl) + var(--space-2xs));
+    font-family: var(--font-mono);
+    font-size: var(--text-small);
+    font-weight: var(--font-weight-medium);
+    color: var(--color-brand-primary);
+    text-decoration: none;
+  }
+
+  .nav-book {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: calc(var(--space-xl) + var(--space-2xs));
+    padding-inline: var(--space-md);
+    border-radius: var(--radius-pill);
+    background: var(--color-brand-primary);
+    color: var(--color-on-primary);
+    font-size: var(--text-small);
+    font-weight: var(--font-weight-medium);
+    text-decoration: none;
+    white-space: nowrap;
+  }
+
+  .nav-book:hover {
+    background: var(--color-brand-primary-hover);
+  }
+
+  /* Island markup lives outside this file's scope, so it is targeted through :global. */
+  .nav-bar :global(.nav-menu) {
+    display: flex;
+    align-items: center;
+    flex: 0 0 auto;
+  }
+
+  .nav-bar :global(.nav-toggle) {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: calc(var(--space-xl) + var(--space-2xs));
+    min-height: calc(var(--space-xl) + var(--space-2xs));
+    padding: 0;
+    border: 1px solid var(--color-hairline);
+    border-radius: var(--radius-pill);
+    background: var(--color-surface-warm);
+    color: var(--color-ink);
+    cursor: pointer;
+  }
+
+  .nav-bar :global(.nav-toggle-icon) {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    width: var(--space-md);
+    height: var(--space-md);
+  }
+
+  .nav-bar :global(.nav-toggle-line) {
+    position: absolute;
+    width: var(--space-md);
+    height: 2px;
+    border-radius: var(--radius-pill);
+    background: currentColor;
+    transition:
+      transform var(--duration-fast) var(--ease-in-out),
+      opacity var(--duration-fast) var(--ease-in-out);
+  }
+
+  .nav-bar :global(.nav-toggle-line:nth-child(1)) {
+    transform: translateY(calc(-1 * var(--space-2xs) - 1px));
+  }
+
+  .nav-bar :global(.nav-toggle-line:nth-child(2)) {
+    transform: translateY(0);
+  }
+
+  .nav-bar :global(.nav-toggle-line:nth-child(3)) {
+    transform: translateY(calc(var(--space-2xs) + 1px));
+  }
+
+  .nav-bar :global(.nav-toggle[data-open] .nav-toggle-line:nth-child(1)) {
+    transform: translateY(0) rotate(45deg);
+  }
+
+  .nav-bar :global(.nav-toggle[data-open] .nav-toggle-line:nth-child(2)) {
+    opacity: 0;
+  }
+
+  .nav-bar :global(.nav-toggle[data-open] .nav-toggle-line:nth-child(3)) {
+    transform: translateY(0) rotate(-45deg);
+  }
+
+  .nav-bar :global(.nav-panel) {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    display: grid;
+    grid-template-rows: 0fr;
+    background: var(--color-surface-paper);
+    visibility: hidden;
+    pointer-events: none;
+    transition:
+      grid-template-rows var(--duration-base) var(--ease-out),
+      visibility 0s linear var(--duration-base);
+  }
+
+  .nav-bar :global(.nav-panel[data-open]) {
+    grid-template-rows: 1fr;
+    box-shadow: var(--shadow-nav);
+    visibility: visible;
+    pointer-events: auto;
+    transition:
+      grid-template-rows var(--duration-base) var(--ease-out),
+      visibility 0s linear 0s;
+  }
+
+  .nav-bar :global(.nav-panel-inner) {
+    overflow: hidden;
+    opacity: 0;
+    padding-inline: calc((100% - min(95vw, var(--grid-max-width))) / 2);
+    transition: opacity var(--duration-fast) var(--ease-out);
+  }
+
+  .nav-bar :global(.nav-panel[data-open] .nav-panel-inner) {
+    opacity: 1;
+  }
+
+  /* Padding lives on a child of the clipped grid item so the 0fr row can collapse fully;
+     padding on the item itself would set a floor under the closed height. */
+  .nav-bar :global(.nav-panel-body) {
+    padding-block: var(--space-xs) var(--space-md);
+  }
+
+  .nav-bar :global(.nav-links) {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2xs);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .nav-bar :global(.nav-links a) {
+    display: flex;
+    align-items: center;
+    min-height: calc(var(--space-xl) + var(--space-2xs));
+    font-size: var(--text-body);
+    font-weight: var(--font-weight-regular);
+    color: var(--color-ink);
+    text-decoration: none;
+  }
+
+  .nav-bar :global(.nav-panel-call) {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    min-height: calc(var(--space-xl) + var(--space-2xs));
+    margin-top: var(--space-sm);
+    padding-inline: var(--space-md);
+    border: 1px solid var(--color-hairline);
+    border-radius: var(--radius-pill);
+    background: var(--color-surface-warm);
+    font-family: var(--font-mono);
+    font-size: var(--text-small);
+    font-weight: var(--font-weight-medium);
+    color: var(--color-brand-primary);
+    text-decoration: none;
+  }
+
+  .site-nav :global(a:focus-visible),
+  .site-nav :global(button:focus-visible) {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .nav-bar :global(.nav-toggle-line),
+    .nav-bar :global(.nav-panel),
+    .nav-bar :global(.nav-panel-inner) {
+      transition: none;
+    }
+  }
+
+  @media (min-width: 1024px) {
+    .nav-bar {
+      gap: var(--space-lg);
+      padding-block: var(--space-sm);
+    }
+
+    .nav-wordmark {
+      margin-inline-end: 0;
+      font-size: var(--text-body);
+    }
+
+    .nav-wordmark img {
+      height: 34px;
+    }
+
+    .nav-bar :global(.nav-menu) {
+      order: 2;
+      margin-inline: auto;
+    }
+
+    .nav-actions {
+      order: 3;
+      flex: 0 0 auto;
+      justify-content: flex-end;
+      gap: var(--space-md);
+    }
+
+    .nav-phone {
+      display: inline-flex;
+    }
+
+    .nav-book {
+      padding-inline: var(--space-lg);
+    }
+
+    .nav-bar :global(.nav-toggle) {
+      display: none;
+    }
+
+    .nav-bar :global(.nav-panel) {
+      position: static;
+      display: block;
+      background: transparent;
+      box-shadow: none;
+      visibility: visible;
+      pointer-events: auto;
+      transition: none;
+    }
+
+    .nav-bar :global(.nav-panel-inner) {
+      overflow: visible;
+      opacity: 1;
+      padding: 0;
+      transition: none;
+    }
+
+    .nav-bar :global(.nav-panel-body) {
+      padding: 0;
+    }
+
+    .nav-bar :global(.nav-links) {
+      flex-direction: row;
+      align-items: center;
+      gap: var(--space-lg);
+    }
+
+    .nav-bar :global(.nav-links a) {
+      min-height: 0;
+      font-size: var(--text-small);
+      font-weight: var(--font-weight-regular);
+    }
+
+    .nav-bar :global(.nav-panel-call) {
+      display: none;
+    }
+  }
+</style>
+
+<script>
+  const nav = document.querySelector<HTMLElement>(".site-nav");
+  if (nav) {
+    let raf = 0;
+    const sync = () => {
+      raf = 0;
+      // toggleAttribute's force flag is a no-op when the state is unchanged, so the bar is
+      // not restyled on every scroll frame.
+      nav.toggleAttribute("data-scrolled", window.scrollY > 0);
+    };
+    sync();
+    window.addEventListener(
+      "scroll",
+      () => {
+        if (!raf) raf = window.requestAnimationFrame(sync);
+      },
+      { passive: true },
+    );
+  }
+</script>

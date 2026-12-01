@@ -1,0 +1,207 @@
+---
+import { Picture } from "astro:assets";
+import aboutImage from "../app/assets/about-us-1.jpg";
+import { ANCHORS } from "../lib/business";
+---
+
+<section id={ANCHORS.about} aria-labelledby="about-heading" class="about">
+  <div class="site-width">
+    <div class="about__card">
+      <div class="about__copy">
+        <h2 id="about-heading" class="about__heading" data-about-head>
+          One family, one van, since 2011.
+        </h2>
+
+        <div class="about__body" data-about-body>
+          <p>
+            Benny Salazar started the shop in 2011 with one van in South Austin. His son Mateo now runs the morning
+            dispatch board, and three NATE-certified techs work the same neighbourhoods every day.
+          </p>
+          <p>We only do home air conditioning. That's why we're good at it.</p>
+          <a class="about__cta" href="#book" data-book>Book Now</a>
+        </div>
+      </div>
+
+      <div class="about__media">
+        <Picture
+          src={aboutImage}
+          formats={["avif", "webp"]}
+          widths={[480, 800, 896]}
+          sizes="(min-width: 1024px) 44vw, 92vw"
+          alt="Benny and Mateo Salazar standing beside their work van outside the South Austin shop, morning"
+          style={{ aspectRatio: "4 / 5", width: "100%", objectFit: "cover" }}
+        />
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+  /* The section is one viewport tall; the card takes ~70% of it (studio build rule, user decision
+   * 2026-11-27) and sits centred, so the about block always fits in one screen. */
+  .about {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    box-sizing: content-box;
+    min-height: 100svh;
+    padding-block: var(--space-band);
+    background: var(--color-surface-paper);
+  }
+
+  .about__card {
+    display: grid;
+    gap: var(--space-lg);
+    padding: var(--space-sm);
+    border-radius: var(--radius-card);
+    background: var(--color-surface-warm);
+  }
+
+  .about__copy {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: var(--space-xl);
+    padding: var(--space-md);
+  }
+
+  .about__heading {
+    margin: 0;
+    max-width: 14ch;
+    font-family: var(--font-display);
+    font-size: min(var(--text-h1), 8vw);
+    font-weight: var(--font-weight-light);
+    line-height: var(--leading-heading);
+    color: var(--color-ink);
+  }
+
+  .about__body {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-md);
+    padding-inline-start: var(--space-lg);
+    border-inline-start: 1px solid var(--color-field-border);
+  }
+
+  .about__body p {
+    margin: 0;
+    font-family: var(--font-body);
+    font-size: var(--text-body);
+    line-height: var(--leading-body);
+    color: var(--color-ink-muted);
+  }
+
+  .about__cta {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: calc(var(--space-xl) + var(--space-2xs));
+    margin-block-start: var(--space-xs);
+    padding: var(--space-sm) var(--space-xl);
+    border-radius: var(--radius-pill);
+    background: var(--color-brand-primary);
+    color: var(--color-on-primary);
+    font-family: var(--font-body);
+    font-size: var(--text-body);
+    font-weight: var(--font-weight-medium);
+    line-height: var(--leading-heading);
+    text-decoration: none;
+  }
+
+  .about__cta:hover {
+    background: var(--color-brand-primary-hover);
+  }
+
+  .about__cta:focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+
+  .about__media {
+    position: relative;
+    overflow: hidden;
+    border-radius: calc(var(--radius-card) - var(--space-sm));
+  }
+
+  /* Fills the column once the grid gives it a height; on mobile the placeholder's own 4:5 ratio
+   * governs, since a percentage height against an indefinite block resolves to auto. */
+  .about__media :global([role="img"]),
+  .about__media :global(img) {
+    position: relative;
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  /* <Picture>'s <picture> wrapper must not become the box the percentage height resolves against. */
+  .about__media :global(picture) {
+    display: contents;
+  }
+
+  /* The brief stays in the DOM for the asset stage: one small caption top-right, swatches hidden. */
+  .about__media :global([role="img"] > p) {
+    position: absolute;
+    inset-block-start: var(--space-md);
+    inset-inline-end: var(--space-md);
+    max-width: calc(100% - var(--space-md) * 2);
+    margin: 0;
+    padding: var(--space-2xs) var(--space-sm);
+    overflow: hidden;
+    border-radius: var(--radius-field);
+    background: var(--color-surface-paper);
+    color: var(--color-ink-muted);
+    font-family: var(--font-body);
+    font-size: var(--text-small);
+    line-height: var(--leading-heading);
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
+  .about__media :global([role="img"] > ul) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  @media (max-width: 767.98px) {
+    .about__heading {
+      margin-inline: auto;
+      text-align: center;
+    }
+  }
+
+  @media (min-width: 1024px) {
+    .about__card {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: 0;
+      height: 70svh;
+    }
+
+    .about__copy {
+      padding: var(--space-2xl);
+    }
+
+    .about__media {
+      height: 100%;
+    }
+  }
+</style>
+
+<script>
+  import { onPageMotion } from "@studio/motion";
+
+  const head = document.querySelector<HTMLElement>("[data-about-head]");
+  const body = document.querySelector<HTMLElement>("[data-about-body]");
+
+  onPageMotion((motion) => {
+    if (head) motion.reveal(head, { duration: "duration.slow", ease: "ease.out", distance: "space.lift" });
+    if (body) motion.reveal(body, { duration: "duration.slow", ease: "ease.out", distance: "space.lift" });
+  });
+</script>

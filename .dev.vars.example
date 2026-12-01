@@ -1,0 +1,7 @@
+# Copy to .dev.vars (gitignored) for local dev. Production: `npx wrangler secret put <KEY>` for each.
+# n8n webhook that receives booking requests (https, or http://localhost for a local n8n).
+N8N_WEBHOOK_URL=https://your-tunnel.example.com/webhook/salazar-book
+# Shared secret sent as X-Booking-Secret; the n8n workflow rejects requests without it.
+BOOKING_SECRET=replace-with-a-long-random-string
+# The single Cal.com /book event the edge hands the visitor. Replace <owner-handle>.
+CAL_BOOK_URL=https://cal.com/<owner-handle>/book

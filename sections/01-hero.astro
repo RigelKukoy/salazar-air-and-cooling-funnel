@@ -1,0 +1,280 @@
+---
+import { Picture } from "astro:assets";
+import heroImage from "../app/assets/hero-1.jpg";
+import { ANCHORS, PHONE } from "../lib/business";
+---
+
+<section id={ANCHORS.top} aria-labelledby="hero-heading" class="hero">
+  <div class="hero-frame">
+    <div class="hero-media">
+      <div class="hero-photo">
+        <div class="hero-photo-inner" data-hero-parallax>
+          <Picture
+            src={heroImage}
+            formats={["avif", "webp"]}
+            widths={[480, 800, 1200, 1376]}
+            sizes="100vw"
+            alt="An Austin AC technician kneeling at an outdoor condenser beside a single-story house in late afternoon light"
+            data-hero-parallax-img
+            priority
+            style={{ aspectRatio: "16 / 9", width: "100%", objectFit: "cover" }}
+          />
+        </div>
+      </div>
+      <div class="hero-scrim" aria-hidden="true"></div>
+    </div>
+
+    <div class="hero-copy">
+      <h1 id="hero-heading">Honest AC repair in Austin, priced before we start.</h1>
+      <p class="hero-body">
+        Family-run since 2011 in South Austin. Your tech shows you the amp draw and coil condition, then writes a flat
+        price before any work begins. Same day when we can.
+      </p>
+      <div class="hero-actions">
+        <a class="hero-book" href="#book" data-book>Book Now</a>
+        <a class="hero-call" href={PHONE.href}>Call {PHONE.display}</a>
+      </div>
+      <p class="hero-trust">NATE-certified techs · Flat price before work starts · Since 2011</p>
+    </div>
+  </div>
+</section>
+
+<style>
+  .hero {
+    position: relative;
+    background: var(--color-surface-paper);
+    padding-block: var(--space-xs) 0;
+    padding-inline: var(--space-xs);
+  }
+
+  /* One rounded panel on the warm page ground, sized to the viewport below the nav. */
+  .hero-frame {
+    position: relative;
+    display: flex;
+    width: 100%;
+    overflow: hidden;
+    min-height: 85svh;
+    border-radius: var(--radius-card);
+  }
+
+  .hero-media {
+    position: absolute;
+    inset: 0;
+  }
+
+  .hero-photo {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+  }
+
+  .hero-photo-inner {
+    position: absolute;
+    inset-inline: 0;
+    inset-block: calc(-1 * (var(--space-section) + var(--space-2xl)));
+  }
+
+  /* <Picture> wraps the photo in a <picture>; contents lets the img stay the laid-out child, so the
+   * inline aspect-ratio and the parallax target behave exactly as before. */
+  .hero-photo-inner :global(picture) {
+    display: contents;
+  }
+
+  /* Both axes are definite, so the placeholder's inline aspect-ratio yields and the photo covers. */
+  .hero-photo :global([role="img"]),
+  .hero-photo :global(img) {
+    position: relative;
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  /* The brief stays in the DOM for the asset stage, not on the photo. */
+  .hero-photo :global([role="img"] > p),
+  .hero-photo :global([role="img"] > ul) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .hero-scrim {
+    position: absolute;
+    inset: 0;
+    /* Mobile & tablet: copy spans across the card width, so keep the ink scrim dark enough edge-to-edge for >=4.5:1 AA contrast. */
+    background: linear-gradient(
+      to right,
+      color-mix(in oklab, var(--color-ink) 78%, transparent),
+      color-mix(in oklab, var(--color-ink) 64%, transparent)
+    );
+  }
+
+  .hero-copy {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+    padding-block: var(--space-2xl);
+    padding-inline: var(--space-lg);
+    text-align: start;
+  }
+
+  @media (min-width: 1024px) {
+    .hero-scrim {
+      background: linear-gradient(
+        to right,
+        color-mix(in oklab, var(--color-ink) 75%, transparent),
+        color-mix(in oklab, var(--color-ink) 55%, transparent) 55%,
+        color-mix(in oklab, var(--color-ink) 15%, transparent)
+      );
+    }
+
+    .hero-copy {
+      padding-inline: calc(var(--space-2xl) * 1.5);
+    }
+  }
+
+  .hero h1 {
+    max-width: min(16ch, 100%);
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: min(var(--text-h1), 9vw);
+    font-weight: var(--font-weight-light);
+    line-height: var(--leading-heading);
+    color: var(--color-on-primary);
+  }
+
+  .hero-body {
+    max-width: 52ch;
+    margin: var(--space-lg) 0 0;
+    font-family: var(--font-body);
+    font-size: var(--text-lead);
+    font-weight: var(--font-weight-regular);
+    line-height: var(--leading-body);
+    color: var(--color-on-primary);
+  }
+
+  .hero-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-start;
+    gap: var(--space-md);
+    margin-top: var(--space-xl);
+  }
+
+  .hero-book {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: calc(var(--space-xl) + var(--space-2xs));
+    padding: var(--space-md) var(--space-xl);
+    border-radius: var(--radius-pill);
+    background: var(--color-brand-primary);
+    color: var(--color-on-primary);
+    font-family: var(--font-body);
+    font-size: var(--text-body);
+    font-weight: var(--font-weight-medium);
+    text-decoration: none;
+  }
+
+  .hero-book:hover {
+    background: var(--color-brand-primary-hover);
+  }
+
+  .hero-call {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: calc(var(--space-xl) + var(--space-2xs));
+    padding: var(--space-md) var(--space-xl);
+    border: 1px solid var(--color-on-primary);
+    border-radius: var(--radius-pill);
+    color: var(--color-on-primary);
+    font-family: var(--font-body);
+    font-size: var(--text-body);
+    font-weight: var(--font-weight-medium);
+    text-decoration: none;
+  }
+
+  .hero-call:hover {
+    background: color-mix(in oklab, var(--color-on-primary) 12%, transparent);
+  }
+
+  .hero-trust {
+    margin: var(--space-xl) 0 0;
+    font-family: var(--font-mono);
+    font-size: var(--text-small);
+    line-height: var(--leading-body);
+    color: color-mix(in oklab, var(--color-on-primary) 82%, transparent);
+  }
+
+  .hero :global(a:focus-visible) {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+
+  @media (max-width: 767.98px) {
+    .hero h1 {
+      font-size: var(--text-h2);
+    }
+
+    .hero-body {
+      font-size: var(--text-body);
+    }
+
+    .hero-copy {
+      align-items: center;
+      text-align: center;
+    }
+
+    .hero-actions {
+      justify-content: center;
+    }
+
+    .hero-trust {
+      text-align: center;
+    }
+  }
+
+  @media (min-width: 768px) {
+    .hero {
+      padding-inline: var(--space-lg);
+    }
+
+    /* Viewport minus nav (12px padding ×2 + 44px controls) and the top gap. */
+    .hero-frame {
+      min-height: calc(
+        100svh - (1px + var(--space-sm) * 2 + var(--space-xl) + var(--space-2xs)) - var(--space-xs)
+      );
+    }
+  }
+</style>
+
+<script>
+  import { onPageMotion } from "@studio/motion";
+
+  const copy = document.querySelector<HTMLElement>(".hero-copy");
+  const parallaxEl = document.querySelector<HTMLElement>("[data-hero-parallax]");
+  const parallaxImg = document.querySelector<HTMLElement>("[data-hero-parallax-img]");
+
+  onPageMotion((motion) => {
+    if (copy) {
+      motion.reveal(copy, { duration: "duration.slow", ease: "ease.out", distance: "space.md" });
+    }
+    if (parallaxEl) {
+      motion.parallax(parallaxEl, { distance: "space.section" });
+    }
+    if (parallaxImg) {
+      motion.parallax(parallaxImg, { distance: "space.2xl" });
+    }
+  });
+</script>

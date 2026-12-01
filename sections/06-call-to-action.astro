@@ -1,0 +1,876 @@
+---
+import BookingForm from "../components/BookingForm";
+import { ADDRESS, ANCHORS, EMAIL, HOURS, PHONE } from "../lib/business";
+---
+
+<section id={ANCHORS.book} aria-labelledby="book-heading" class="cta">
+  <div class="grid-12 cta-grid">
+    <div class="cta-contact" data-cta-heading>
+      <div class="cta-id">
+        <p class="cta-id-name">Salazar Air &amp; Cooling</p>
+        <p class="cta-group-label">
+          <svg class="cta-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <path d="M12 21s7-6.2 7-11a7 7 0 1 0-14 0c0 4.8 7 11 7 11Z" />
+            <circle cx="12" cy="10" r="2.5" />
+          </svg>
+          Visit the shop
+        </p>
+      </div>
+
+      <div class="cta-group cta-group--address">
+        <p class="cta-group-label">
+          <svg class="cta-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <path d="M12 21s7-6.2 7-11a7 7 0 1 0-14 0c0 4.8 7 11 7 11Z" />
+            <circle cx="12" cy="10" r="2.5" />
+          </svg>
+          <span class="cta-label cta-label--wide">Visit the shop</span>
+          <span class="cta-label cta-label--narrow">Shop</span>
+        </p>
+        <p class="cta-group-line cta-line--name">Salazar Air &amp; Cooling</p>
+        <p class="cta-group-line">{ADDRESS.street}</p>
+        <p class="cta-group-line">{ADDRESS.city}</p>
+      </div>
+
+      <div class="cta-group cta-group--phone">
+        <p class="cta-group-label">
+          <svg class="cta-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <path d="M5 4h4l2 5-2.5 1.5a12 12 0 0 0 5 5L15 13l5 2v4a1 1 0 0 1-1 1A16 16 0 0 1 4 5a1 1 0 0 1 1-1Z" />
+          </svg>
+          Call
+        </p>
+        <p class="cta-group-line cta-group-value">
+          <a href={PHONE.href}>{PHONE.display}</a>
+          <span class="cta-arrow" aria-hidden="true">↗</span>
+        </p>
+        <p class="cta-group-line cta-group-note">{HOURS.display.emergency}</p>
+      </div>
+
+      <div class="cta-group cta-group--email">
+        <p class="cta-group-label">
+          <svg class="cta-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <rect x="3" y="5" width="18" height="14" rx="2" />
+            <path d="m3 7 9 6 9-6" />
+          </svg>
+          Email
+        </p>
+        <p class="cta-group-line cta-group-value">
+          <a href={EMAIL.href}>{EMAIL.display}</a>
+          <span class="cta-arrow" aria-hidden="true">↗</span>
+        </p>
+      </div>
+
+      <div class="cta-group cta-group--hours">
+        <p class="cta-group-label">
+          <svg class="cta-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <circle cx="12" cy="12" r="9" />
+            <path d="M12 7v5l3 2" />
+          </svg>
+          Hours
+        </p>
+        <p class="cta-group-line">{HOURS.display.days}</p>
+        <p class="cta-group-line cta-group-note">{HOURS.display.sunday}</p>
+      </div>
+    </div>
+
+    <div class="cta-map">
+      <iframe
+        src={ADDRESS.mapEmbed}
+        title="Map of South Austin, where the shop is based"
+        loading="lazy"
+        referrerpolicy="no-referrer-when-downgrade"></iframe>
+    </div>
+
+    <div class="cta-form">
+      <div class="cta-head">
+        <h2 id="book-heading">Tell us what your AC is doing.</h2>
+        <p class="cta-lead">Fill this in and we'll match you with the next open tech.</p>
+      </div>
+      <BookingForm client:visible />
+    </div>
+  </div>
+</section>
+
+<script>
+  import { onPageMotion } from "@studio/motion";
+
+  const heading = document.querySelector<HTMLElement>("[data-cta-heading]");
+  onPageMotion((motion) => {
+    if (heading) motion.reveal(heading, { duration: "duration.slow", ease: "ease.out", distance: "space.lift" });
+  });
+</script>
+
+<style>
+  /* scroll-margin clears the sticky nav (slots/nav.astro): mobile is two rows, 8+44+12+44+8 +1px
+   * hairline; desktop is one row, 12+44+12 +1px. It then pulls back most of the band padding, so a
+   * Book Now jump lands with the form just under the nav instead of a band's worth of blank above. */
+  .cta {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    box-sizing: content-box;
+    min-height: 100svh;
+    padding-block: var(--space-band);
+    background: var(--color-surface-warm);
+    scroll-margin-top: calc(
+      var(--space-xs) * 2 + (var(--space-xl) + var(--space-2xs)) * 2 + var(--space-sm) + 1px - var(--space-band) +
+        var(--space-lg)
+    );
+  }
+
+  @media (min-width: 1024px) {
+    .cta {
+      scroll-margin-top: calc(
+        var(--space-sm) * 2 + var(--space-xl) + var(--space-2xs) + 1px - var(--space-band)
+      );
+    }
+  }
+
+  /* Mobile: form card first, then the contact groups, then the map. */
+  .cta-grid {
+    grid-auto-flow: row;
+    row-gap: var(--space-lg);
+    align-items: stretch;
+  }
+
+  .cta-contact,
+  .cta-map,
+  .cta-form {
+    grid-column: span 12;
+  }
+
+  .cta-contact {
+    display: grid;
+    gap: var(--space-sm);
+    align-content: start;
+  }
+
+  /* Mobile-only header block and labels; the desktop contact column is the four groups alone. */
+  .cta-id {
+    display: none;
+  }
+
+  .cta-label--narrow,
+  .cta-arrow {
+    display: none;
+  }
+
+  .cta-id-name {
+    margin: 0 0 var(--space-xs);
+    font-family: var(--font-display);
+    font-size: var(--text-h3);
+    font-weight: var(--font-weight-bold);
+    line-height: var(--leading-heading);
+    color: var(--color-ink);
+  }
+
+  .cta-map {
+    display: grid;
+    aspect-ratio: 16 / 9;
+    min-height: 0;
+    overflow: hidden;
+    border-radius: var(--radius-card);
+  }
+
+  @media (min-width: 1024px) {
+    .cta-grid {
+      grid-template-rows: minmax(0, 1fr);
+      min-height: 78svh;
+      column-gap: var(--space-lg);
+    }
+
+    .cta-contact {
+      grid-column: 1 / span 3;
+      grid-row: 1;
+      align-self: stretch;
+    }
+    .cta-map {
+      grid-column: 4 / span 4;
+      grid-row: 1;
+      align-self: stretch;
+      aspect-ratio: auto;
+      min-height: 0;
+      max-height: 100%;
+    }
+    .cta-form {
+      grid-column: 8 / span 5;
+      grid-row: 1;
+      padding: var(--space-lg);
+    }
+  }
+
+  @media (min-width: 1440px) {
+    .cta-grid {
+      column-gap: var(--space-xl);
+    }
+
+    .cta-form {
+      padding: var(--space-xl);
+    }
+  }
+
+  /* Contact column: one hairline per group, label first. */
+  .cta-group {
+    padding-block-start: var(--space-sm);
+    border-block-start: 1px solid var(--color-field-border);
+  }
+
+  .cta-group-label {
+    display: flex;
+    align-items: center;
+    gap: var(--space-nudge);
+    margin: 0 0 var(--space-xs);
+    font-family: var(--font-body);
+    font-size: var(--text-small);
+    font-weight: var(--font-weight-medium);
+    line-height: var(--leading-heading);
+    color: var(--color-ink-muted);
+  }
+
+  .cta-icon {
+    flex: none;
+    width: calc(var(--space-md) + var(--space-2xs));
+    height: calc(var(--space-md) + var(--space-2xs));
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .cta-group-line {
+    margin: 0;
+    font-family: var(--font-body);
+    font-size: var(--text-body);
+    line-height: var(--leading-body);
+    color: var(--color-ink);
+    overflow-wrap: anywhere;
+  }
+
+  .cta-group-line + .cta-group-line {
+    margin-block-start: var(--space-2xs);
+  }
+
+  .cta-group-note {
+    color: var(--color-ink-muted);
+  }
+
+  .cta-contact a {
+    color: var(--color-ink);
+    font-family: var(--font-mono);
+    font-weight: var(--font-weight-regular);
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: var(--space-2xs);
+  }
+
+  .cta-contact a:hover {
+    color: var(--color-brand-primary);
+  }
+
+  /* Map column: fills its grid row. */
+  .cta-map iframe {
+    display: block;
+    width: 100%;
+    height: 100%;
+    min-height: inherit;
+    border: 0;
+    border-radius: var(--radius-card);
+  }
+
+  /* Form card: Warm Paper on the White Card band (the pale blue tint read cold against the warm
+   * palette; user, 2026-11-27). */
+  .cta-form {
+    display: flex;
+    flex-direction: column;
+    padding: var(--space-lg);
+    border-radius: var(--radius-card);
+    background: var(--color-surface-paper);
+  }
+
+  .cta-head {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-2xs);
+    margin-block-end: var(--space-lg);
+  }
+
+  h2 {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: var(--text-h3);
+    font-weight: var(--font-weight-regular);
+    line-height: var(--leading-heading);
+    color: var(--color-ink);
+  }
+
+  .cta-lead {
+    margin: 0;
+    max-width: 48ch;
+    font-family: var(--font-body);
+    font-size: var(--text-small);
+    font-weight: var(--font-weight-regular);
+    line-height: var(--leading-heading);
+    color: var(--color-ink-muted);
+  }
+
+  .cta :global(a:focus-visible),
+  .cta :global(button:focus-visible),
+  .cta :global(input:focus-visible),
+  .cta :global(select:focus-visible),
+  .cta :global(textarea:focus-visible),
+  .cta :global(.booking-result:focus-visible) {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+
+  /* Island markup (components/BookingForm.tsx): boxed fields in design system style.
+   * Fixed height: the real form and an invisible copy with every message showing share one grid cell,
+   * so the cell is always as tall as the worst error state. The real form's textarea row is 1fr: it
+   * gives up height when messages appear, so nothing else on the page moves (user, 2026-11-27). */
+  .cta :global(.booking) {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .cta :global(.booking-stack) {
+    flex: 1;
+    display: grid;
+    grid-template-rows: minmax(0, 1fr);
+  }
+
+  .cta :global(.booking-stack > *) {
+    grid-area: 1 / 1;
+  }
+
+  .cta :global(.booking-ghost) {
+    visibility: hidden;
+    pointer-events: none;
+  }
+
+  .cta :global(.booking-form) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-lg);
+  }
+
+  .cta :global(form.booking-form) {
+    grid-template-rows: repeat(6, auto) 1fr auto;
+  }
+
+  .cta :global(.booking-field:has(textarea)) {
+    grid-template-rows: auto 1fr auto;
+    align-content: stretch;
+  }
+
+  @media (min-width: 768px) {
+    .cta :global(.booking-form) {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .cta :global(form.booking-form) {
+      grid-template-rows: repeat(4, auto) 1fr auto;
+    }
+
+    .cta :global(.booking-field:has(select)),
+    .cta :global(.booking-field--age),
+    .cta :global(.booking-field:has(textarea)),
+    .cta :global(.booking-submit) {
+      grid-column: 1 / -1;
+    }
+  }
+
+  .cta :global(.booking-field) {
+    display: grid;
+    gap: var(--space-2xs);
+    align-content: start;
+  }
+
+  .cta :global(.booking-field label) {
+    font-family: var(--font-body);
+    font-size: var(--text-small);
+    font-weight: var(--font-weight-medium);
+    line-height: var(--leading-heading);
+    color: var(--color-ink);
+  }
+
+  .cta :global(.booking-field input),
+  .cta :global(.booking-field select),
+  .cta :global(.booking-field textarea) {
+    width: 100%;
+    min-height: calc(var(--space-xl) + var(--space-xs));
+    padding: var(--space-sm) var(--space-md);
+    border: 1px solid var(--color-field-border);
+    border-radius: var(--radius-field);
+    background: var(--color-surface-paper);
+    color: var(--color-ink);
+    font-family: var(--font-body);
+    font-size: var(--text-body);
+    font-weight: var(--font-weight-regular);
+    line-height: var(--leading-body);
+  }
+
+  .cta :global(.booking-field input::placeholder),
+  .cta :global(.booking-field textarea::placeholder),
+  .cta :global(.booking-field select:has(option[value=""]:checked)) {
+    /* Muted ink mixed 80% toward the card: 4.97:1 on surface-warm (AA), light enough that the
+     * example never reads as typed text (plain ink-muted is 8.5:1). */
+    color: color-mix(in srgb, var(--color-ink-muted) 80%, var(--color-surface-paper));
+  }
+
+  .cta :global(.booking-field select) {
+    appearance: none;
+    padding-inline-end: var(--space-xl);
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%234d4740' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right var(--space-md) center;
+    cursor: pointer;
+  }
+
+  .cta :global(.booking-field input:-webkit-autofill),
+  .cta :global(.booking-field input:-webkit-autofill:hover),
+  .cta :global(.booking-field input:-webkit-autofill:focus) {
+    box-shadow: 0 0 0 1000px var(--color-surface-paper) inset;
+    -webkit-text-fill-color: var(--color-ink);
+  }
+
+  .cta :global(.booking-field textarea) {
+    height: 100%;
+    resize: none;
+  }
+
+  @media (min-width: 1024px) and (max-height: 780px) {
+    .cta-grid {
+      min-height: 0;
+    }
+
+    .cta-form {
+      padding: var(--space-md) var(--space-lg);
+    }
+
+    .cta :global(.booking-form) {
+      row-gap: var(--space-sm);
+    }
+
+    .cta :global(.booking-field textarea) {
+      padding-block: var(--space-2xs);
+      line-height: var(--leading-heading);
+    }
+  }
+
+  .cta :global(.booking-field input:hover),
+  .cta :global(.booking-field select:hover),
+  .cta :global(.booking-field textarea:hover) {
+    border-color: var(--color-ink);
+  }
+
+  .cta :global(.booking-field input:focus),
+  .cta :global(.booking-field select:focus),
+  .cta :global(.booking-field textarea:focus) {
+    border-color: var(--color-brand-primary);
+  }
+
+  .cta :global(.booking-field [aria-invalid="true"]) {
+    border-color: var(--color-warning);
+  }
+
+  /* Unit age: a radiogroup in a form cell, styled as pills. The radio covers its pill so the whole
+   * box is the hit target and the group stays keyboard-reachable in one tab stop. */
+  .cta :global(.booking-legend) {
+    margin: 0;
+    font-family: var(--font-body);
+    font-size: var(--text-small);
+    font-weight: var(--font-weight-medium);
+    line-height: var(--leading-heading);
+    color: var(--color-ink);
+  }
+
+  .cta :global(.booking-pills) {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2xs);
+  }
+
+  .cta :global(.booking-pill) {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: calc(var(--space-xl) + var(--space-2xs));
+    padding: var(--space-2xs) var(--space-md);
+    border: 1px solid var(--color-field-border);
+    border-radius: var(--radius-pill);
+    color: var(--color-ink);
+    font-family: var(--font-body);
+    font-size: var(--text-small);
+    line-height: var(--leading-heading);
+    white-space: nowrap;
+    cursor: pointer;
+  }
+
+  .cta :global(.booking-pill input) {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    opacity: 0;
+    cursor: pointer;
+  }
+
+  .cta :global(.booking-pill:hover) {
+    border-color: var(--color-ink);
+  }
+
+  .cta :global(.booking-pill:has(input:checked)) {
+    border-color: var(--color-ink);
+    background: var(--color-ink);
+    color: var(--color-surface-paper);
+  }
+
+  .cta :global(.booking-pill:has(input:focus-visible)) {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+
+  .cta :global(.booking-msg) {
+    margin: 0;
+    font-family: var(--font-body);
+    font-size: var(--text-caption);
+    line-height: var(--leading-heading);
+    color: var(--color-warning);
+  }
+
+  .cta :global(.booking-hp) {
+    position: absolute;
+    inset-inline-start: -100vw;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+
+  /* Primary pill submit, matching the site's other Book Now buttons. */
+  .cta :global(.booking-submit) {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    min-height: calc(var(--space-xl) + var(--space-md));
+    padding: var(--space-md) var(--space-xl);
+    border: 0;
+    border-radius: var(--radius-pill);
+    background: var(--color-brand-primary);
+    color: var(--color-on-primary);
+    font-family: var(--font-body);
+    font-size: var(--text-body);
+    font-weight: var(--font-weight-medium);
+    line-height: var(--leading-heading);
+    text-decoration: none;
+    cursor: pointer;
+  }
+
+  /* Always pressable: an incomplete form answers with inline messages, never a dead button. While a
+   * request is in flight it stays brand blue and only signals progress. */
+  .cta :global(.booking-submit:hover:not([aria-disabled="true"])) {
+    background: var(--color-brand-primary-hover);
+  }
+
+  .cta :global(.booking-submit[aria-disabled="true"]) {
+    cursor: progress;
+  }
+
+  /* Result-box actions keep the same outline treatment, at their natural width. */
+  .cta :global(.booking-call) {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    justify-self: start;
+    min-height: calc(var(--space-xl) + var(--space-2xs));
+    padding: var(--space-sm) var(--space-lg);
+    border: 1px solid var(--color-ink);
+    border-radius: var(--radius-field);
+    background: transparent;
+    color: var(--color-ink);
+    font-family: var(--font-body);
+    font-size: var(--text-body);
+    font-weight: var(--font-weight-medium);
+    line-height: var(--leading-heading);
+    text-decoration: none;
+    cursor: pointer;
+  }
+
+  .cta :global(.booking-call:hover:not(:disabled)) {
+    background: var(--color-ink);
+    color: var(--color-surface-paper);
+    text-decoration: none;
+  }
+
+  .cta :global(.booking-call:disabled) {
+    border-color: var(--color-field-border);
+    color: var(--color-ink-muted);
+    cursor: not-allowed;
+  }
+
+  /* Inline tap-to-call numbers inside island copy (field messages, result boxes). */
+  .cta :global(.booking a:not(.booking-call):not(.booking-embed-fallback)) {
+    color: var(--color-brand-primary);
+    font-family: var(--font-mono);
+    font-weight: var(--font-weight-medium);
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: var(--space-2xs);
+    white-space: nowrap;
+  }
+  .cta :global(.booking a:not(.booking-call):not(.booking-embed-fallback):hover) {
+    color: var(--color-brand-primary-hover);
+  }
+
+  .cta :global(.booking-result:not(:empty)) {
+    margin-block-start: var(--space-lg);
+  }
+
+  .cta :global(.booking-box) {
+    display: grid;
+    gap: var(--space-xs);
+    padding: var(--space-md) var(--space-lg);
+    border: 1px solid;
+    border-radius: var(--radius-field);
+    color: var(--color-ink);
+    font-family: var(--font-body);
+    font-size: var(--text-body);
+    line-height: var(--leading-body);
+  }
+
+  .cta :global(.booking-box p) {
+    margin: 0;
+  }
+
+  .cta :global(.booking-box-title) {
+    font-weight: var(--font-weight-medium);
+    line-height: var(--leading-heading);
+  }
+
+  .cta :global(.booking-box--success) {
+    background: var(--color-success-surface);
+    border-color: var(--color-success);
+  }
+
+  .cta :global(.booking-box--priority) {
+    background: var(--color-accent-emergency-surface);
+    border-color: var(--color-accent-emergency);
+  }
+
+  .cta :global(.booking-box--priority > .booking-box-title) {
+    color: var(--color-accent-emergency);
+  }
+
+  .cta :global(.booking-box--warning) {
+    background: var(--color-warning-surface);
+    border-color: var(--color-warning);
+  }
+
+  /* Hot (New Unit Quote) is the green Active banner; warm is the calm confirmation box;
+   * out_of_area is a polite notice, never a calendar prompt. */
+  .cta :global(.booking-box--hot) {
+    background: var(--color-success-surface);
+    border-color: var(--color-success);
+  }
+
+  .cta :global(.booking-box--hot > .booking-box-title) {
+    color: var(--color-success);
+  }
+
+  .cta :global(.booking-box--warm),
+  .cta :global(.booking-box--out-of-area) {
+    background: var(--color-surface-warm);
+    border-color: var(--color-hairline);
+  }
+
+  .cta :global(.booking-after-hours) {
+    color: var(--color-ink-muted);
+    font-size: var(--text-small);
+  }
+
+  /* The single /book calendar, under the tier banner and outside the live region so a screen
+   * reader announces the banner text, not the booking grid. */
+  .cta :global(.booking-embed) {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-sm);
+    margin-block-start: var(--space-lg);
+  }
+
+  .cta :global(.booking-embed-head) {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: var(--text-h3);
+    font-weight: var(--font-weight-regular);
+    line-height: var(--leading-heading);
+    color: var(--color-ink);
+  }
+
+  .cta :global(.booking-calendar) {
+    display: block;
+    width: 100%;
+    min-height: clamp(30rem, 65svh, 44rem);
+    overflow: hidden;
+    border: 1px solid var(--color-field-border);
+    border-radius: var(--radius-field);
+    background: var(--color-surface-paper);
+  }
+  /* Plain text fallback: the quiet option under the calendar, not a second pill. When the inline
+   * embed is blocked the sentence carries it, so the link keeps the same inline treatment. */
+  .cta :global(.booking-embed-direct) {
+    margin: 0;
+    color: var(--color-ink-muted);
+    font-family: var(--font-body);
+    font-size: var(--text-body);
+    line-height: var(--leading-heading);
+  }
+
+  .cta :global(.booking-embed-fallback) {
+    align-self: flex-start;
+    color: var(--color-brand-primary);
+    font-family: var(--font-body);
+    font-size: var(--text-body);
+    font-weight: var(--font-weight-medium);
+    line-height: var(--leading-heading);
+    text-decoration: underline;
+    text-underline-offset: var(--space-2xs);
+  }
+
+  /* Mobile: contact first, then the map, then the form, and the band no longer claims a viewport. */
+  @media (max-width: 1023.98px) {
+    .cta {
+      min-height: 0;
+    }
+
+    .cta-contact {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0;
+    }
+
+    .cta-id {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      grid-column: 1 / -1;
+      grid-row: 1;
+      padding-block-end: var(--space-md);
+    }
+
+    .cta-group {
+      padding-block: var(--space-md) 0;
+      border-block-start: 1px solid var(--color-hairline);
+    }
+
+    .cta-group-label {
+      text-transform: uppercase;
+    }
+
+    .cta-label--wide {
+      display: none;
+    }
+
+    .cta-label--narrow {
+      display: inline;
+    }
+
+    .cta-group--phone {
+      grid-column: 1 / -1;
+      grid-row: 2;
+    }
+
+    .cta-group--email {
+      grid-column: 1 / -1;
+      grid-row: 3;
+    }
+
+    .cta-group--address {
+      grid-column: 1;
+      grid-row: 4;
+      padding-block-end: var(--space-md);
+    }
+
+    .cta-group--hours {
+      grid-column: 2;
+      grid-row: 4;
+      padding-block-end: var(--space-md);
+      padding-inline-start: var(--space-md);
+      border-inline-start: 1px solid var(--color-hairline);
+    }
+
+    .cta-line--name {
+      display: none;
+    }
+
+    .cta-group-value {
+      display: flex;
+      align-items: center;
+      gap: var(--space-sm);
+    }
+
+    .cta-contact .cta-group-value a {
+      flex: 1 1 auto;
+      font-family: var(--font-body);
+      font-weight: var(--font-weight-regular);
+      text-decoration: none;
+      overflow-wrap: anywhere;
+    }
+
+    .cta-group--phone .cta-group-value a {
+      font-size: var(--text-h3);
+      font-weight: var(--font-weight-medium);
+    }
+
+    .cta-group--email .cta-group-value a {
+      font-size: var(--text-body);
+    }
+
+    .cta-arrow {
+      display: inline-block;
+      flex: none;
+      font-family: var(--font-mono);
+      /* Sized to the value line so the glyph reads as a link affordance, not a stray mark. */
+      font-size: var(--text-lead);
+      line-height: var(--leading-heading);
+      color: var(--color-ink-muted);
+    }
+  }
+
+  /* Mobile form: Name | Email, Phone | ZIP side by side; the rest spans the card. */
+  @media (max-width: 767.98px) {
+    /* The card is free to grow on phones, so the invisible worst-error copy no longer has to hold
+     * a taller cell: without it the fields sit at the row gap instead of sharing out reserved
+     * height, and the gap between rows is what a row gap says. */
+    .cta :global(.booking-ghost) {
+      display: none;
+    }
+
+    .cta :global(.booking-form) {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--space-md);
+    }
+
+    .cta :global(form.booking-form) {
+      grid-template-rows: none;
+    }
+
+    .cta :global(.booking-field:has(select)),
+    .cta :global(.booking-field--age),
+    .cta :global(.booking-field:has(textarea)),
+    .cta :global(.booking-submit) {
+      grid-column: 1 / -1;
+    }
+
+    .cta :global(.booking-field textarea) {
+      height: auto;
+      resize: none;
+    }
+  }
+</style>

@@ -1,0 +1,63 @@
+@theme static {
+  --color-accent-emergency: #b53a0c; /* id:3d80e4bb */
+  --color-accent-emergency-surface: #fdeae1; /* id:1869380c */
+  --color-brand-primary: #00669d; /* id:6243241b */
+  --color-brand-primary-hover: #00547f; /* id:6b27f1aa */
+  --color-field-border: #7a7168; /* id:ae8eaa43 */
+  --color-focus: #00669d; /* id:7ba8f797 */
+  --color-footer-muted: #d7edf9; /* id:45f94707 */
+  --color-hairline: #d6cdbf; /* id:157b28a6 */
+  --color-ink: #12100e; /* id:5817fbf2 */
+  --color-ink-muted: #4d4740; /* id:3b078f12 */
+  --color-on-primary: #ffffff; /* id:35e85293 */
+  --color-overlay: #12100ee6; /* id:64d0ef2a */
+  --color-placeholder: #d9d1c5; /* id:a1f522b5 */
+  --color-success: #1b7339; /* id:50f4d4c3 */
+  --color-success-surface: #e4f3e8; /* id:f20d8d31 */
+  --color-surface-paper: #ffffff; /* id:fcfb880b */
+  --color-surface-tint: #cfeffd; /* id:7000804d */
+  --color-surface-warm: #efe3cf; /* id:e15be061 */
+  --color-warning: #9a5200; /* id:87b0e780 */
+  --color-warning-surface: #fdf0d6; /* id:37093c22 */
+  --duration-base: 300ms; /* id:08a15ecb */
+  --duration-fast: 150ms; /* id:accf73a9 */
+  --duration-slow: 500ms; /* id:79cd9d15 */
+  --duration-stagger: 80ms; /* id:2e95452d */
+  --ease-in-out: cubic-bezier(0.4, 0, 0.2, 1); /* id:0c4f574e */
+  --ease-out: cubic-bezier(0.2, 0, 0, 1); /* id:55b00b3f */
+  --font-body: "Switzer", system-ui, "Segoe UI", "Arial", sans-serif; /* id:269e78e6 */
+  --font-display: "Switzer", system-ui, "Segoe UI", "Arial", sans-serif; /* id:b541cbed */
+  --font-mono: "Fragment Mono", ui-monospace, "Consolas", monospace; /* id:3a5f59e6 */
+  --font-weight-bold: 600; /* id:720fd76c */
+  --font-weight-light: 300; /* id:5c1e7a30 */
+  --font-weight-medium: 500; /* id:94d6c630 */
+  --font-weight-regular: 400; /* id:3f79f33a */
+  --grid-gutter: 24px; /* id:6e54d43c */
+  --grid-margin: 24px; /* id:510e9bc0 */
+  --grid-max-width: 1728px; /* id:7c6dade2 */
+  --leading-body: 1.6; /* id:34d9ca13 */
+  --leading-heading: 1.15; /* id:092e5037 */
+  --radius-card: 22px; /* id:ab2e4421 */
+  --radius-field: 10px; /* id:be0a324f */
+  --radius-pill: 9999px; /* id:54fc0ef8 */
+  --shadow-card: 0px 2px 6px 0px #12100e14, 0px 12px 28px -8px #12100e1f; /* id:e6764ae9 */
+  --shadow-nav: 0px 2px 12px 0px #12100e14; /* id:5a0e11d2 */
+  --space-2xl: 64px; /* id:bc790d28 */
+  --space-2xs: 4px; /* id:be03cdae */
+  --space-lg: 24px; /* id:21d02506 */
+  --space-lift: 24px; /* id:d9828d40 */
+  --space-md: 16px; /* id:86f05646 */
+  --space-nudge: 8px; /* id:bc1fbda6 */
+  --space-section: 96px; /* id:c3a240c4 */
+  --space-sm: 12px; /* id:dc37ae31 */
+  --space-xl: 40px; /* id:02c23fab */
+  --space-xs: 8px; /* id:63aca0dd */
+  --text-body: 1rem; /* id:48a7dbb8 */
+  --text-caption: 0.75rem; /* id:c4b71a0e */
+  --text-h1: 3rem; /* id:61774f6c */
+  --text-h2: 2.25rem; /* id:af205403 */
+  --text-h3: 1.25rem; /* id:6169e821 */
+  --text-lead: 1.125rem; /* id:92202499 */
+  --text-small: 0.875rem; /* id:0372f3fd */
+  --text-wordmark: 7rem; /* id:68f7f468 */
+}

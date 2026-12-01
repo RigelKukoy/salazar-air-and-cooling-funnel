@@ -1,0 +1,35 @@
+---
+import { CopyFile, parseTokens, type TokensFile } from "@studio/contracts";
+import SpecimenIsland from "../../components/SpecimenIsland";
+import Base from "../layouts/Base.astro";
+import tokensJson from "../../brand/tokens.json";
+import "../specimen/specimen.css";
+
+function loadTokens(): TokensFile {
+  const parsed = parseTokens(JSON.stringify(tokensJson));
+  if (!parsed.ok) {
+    throw new Error(`Invalid brand/tokens.json:\n${parsed.issues.map((i) => `  ${i.path}: ${i.message}`).join("\n")}`);
+  }
+  // TokensFile.tokens has a null prototype; restore plain objects for the React island boundary.
+  return JSON.parse(JSON.stringify(parsed.value)) as TokensFile;
+}
+
+// brand/copy.json exists only when the brand has a copy.md, so it is loaded via import.meta.glob
+// (a static JSON import of a missing file fails the build). Invalid copy fails the build (fail closed).
+function loadCopy(): CopyFile | undefined {
+  const modules = import.meta.glob("../../brand/copy.json", { eager: true });
+  const entry = Object.values(modules)[0];
+  if (entry === undefined) return undefined;
+  const raw = typeof entry === "object" && entry !== null && "default" in entry ? (entry as { default: unknown }).default : entry;
+  const parsed = CopyFile.safeParse(raw);
+  if (!parsed.success) throw new Error(`Invalid brand/copy.json: ${parsed.error.message}`);
+  return parsed.data;
+}
+
+const tokens = loadTokens();
+const copy = loadCopy();
+---
+
+<Base title="Specimen" noindex>
+  <SpecimenIsland client:load tokens={tokens} {...(copy ? { copy } : {})} />
+</Base>

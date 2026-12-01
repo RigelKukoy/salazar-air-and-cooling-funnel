@@ -1,0 +1,308 @@
+---
+import { ADDRESS, ANCHORS, EMAIL, HOURS, PHONE, SERVICES } from "../lib/business";
+
+interface Props {
+  inSlot?: boolean;
+}
+
+// Rendered from sections/index.ts inside <main> by default, so it emits nothing there;
+// slots/footer.astro renders it outside <main> with `inSlot` to expose the contentinfo landmark.
+const { inSlot = false } = Astro.props;
+
+const company = [
+  { label: "About us", href: `#${ANCHORS.about}`, book: false },
+  { label: "Reviews", href: `#${ANCHORS.reviews}`, book: false },
+  { label: "FAQ", href: `#${ANCHORS.faq}`, book: false },
+  { label: "Book online", href: `#${ANCHORS.book}`, book: true },
+];
+---
+
+{inSlot && (
+<footer id="footer" class="footer" aria-labelledby="footer-heading">
+  <div class="footer__inner site-width">
+    <div class="footer__cols">
+      <div class="footer__col">
+        <p class="footer__label" id="footer-services-label">Services</p>
+        <ul class="footer__list" aria-labelledby="footer-services-label">
+          {SERVICES.map((service) => (
+            <li>
+              <a class="footer__link" href={`#${ANCHORS.services}`}>{service}</a>
+            </li>
+          ))}
+        </ul>
+      </div>
+
+      <div class="footer__col">
+        <p class="footer__label" id="footer-company-label">Company</p>
+        <ul class="footer__list" aria-labelledby="footer-company-label">
+          {company.map((item) => (
+            <li>
+              <a
+                class="footer__link"
+                href={item.href}
+                {...(item.book ? { "data-book": true } : {})}
+              >
+                {item.label}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </div>
+
+      <div class="footer__spacer" aria-hidden="true"></div>
+
+      <div class="footer__col">
+        <p class="footer__label" id="footer-hours-label">Hours</p>
+        <ul class="footer__lines" aria-labelledby="footer-hours-label">
+          <li>{HOURS.display.days}</li>
+          <li>{HOURS.display.sunday}</li>
+          <li>{HOURS.display.emergency}</li>
+        </ul>
+      </div>
+
+      <div class="footer__col">
+        <p class="footer__label" id="footer-contact-label">Contact</p>
+        <ul class="footer__lines" aria-labelledby="footer-contact-label">
+          <li>
+            <a class="footer__link footer__link--phone" href={PHONE.href}>{PHONE.display}</a>
+          </li>
+          <li>
+            <a class="footer__link footer__link--wrap" href={EMAIL.href}>{EMAIL.display}</a>
+          </li>
+          <li class="footer__link--wrap">{ADDRESS.oneLine}</li>
+        </ul>
+      </div>
+    </div>
+
+    <h2 id="footer-heading" class="footer__wordmark" data-footer-wordmark>Salazar Air &amp; Cooling</h2>
+
+    <div class="footer__meta">
+      <p>© 2026 Salazar Air &amp; Cooling</p>
+      <div class="footer__meta-right">
+        <p>Service area: South Austin ZIPs 78704, 78744, 78745, 78748, 78749 · TACLA #00000 (demo)</p>
+        <p>Salazar Air &amp; Cooling is a fictional business created as a design demo.</p>
+      </div>
+    </div>
+  </div>
+</footer>
+)}
+
+<style>
+  .footer {
+    background: var(--color-brand-primary);
+    color: var(--color-on-primary);
+    padding-block: var(--space-section);
+  }
+
+  .footer__inner {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2xl);
+  }
+
+  .footer__cols {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-xl) var(--space-lg);
+  }
+
+  .footer__spacer {
+    display: none;
+  }
+
+  .footer__col {
+    min-width: 0;
+  }
+
+  .footer__label {
+    margin: 0 0 var(--space-sm);
+    font-family: var(--font-mono);
+    font-size: var(--text-small);
+    font-weight: var(--font-weight-bold);
+    line-height: var(--leading-heading);
+    text-transform: uppercase;
+    color: var(--color-on-primary);
+  }
+
+  .footer__list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .footer__lines {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-2xs);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .footer__lines li {
+    font-family: var(--font-body);
+    font-size: var(--text-small);
+    font-weight: var(--font-weight-regular);
+    line-height: var(--leading-body);
+  }
+
+  .footer__link {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--space-xl);
+    padding-block: var(--space-2xs);
+    font-family: var(--font-body);
+    font-size: var(--text-small);
+    font-weight: var(--font-weight-regular);
+    line-height: var(--leading-body);
+    color: var(--color-on-primary);
+    text-decoration: none;
+  }
+
+  .footer__link--phone {
+    font-variant-numeric: tabular-nums;
+  }
+
+  .footer__link--wrap {
+    overflow-wrap: anywhere;
+  }
+
+  .footer__link:hover {
+    text-decoration: underline;
+  }
+
+  .footer__link:focus-visible {
+    outline: 2px solid var(--color-on-primary);
+    outline-offset: 2px;
+  }
+
+  .footer__wordmark {
+    order: -1;
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: clamp(var(--text-h3), 9vw, var(--text-h2));
+    font-weight: var(--font-weight-bold);
+    line-height: 1;
+    letter-spacing: -0.04em;
+    color: var(--color-on-primary);
+  }
+
+  .footer__meta {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-xs);
+    text-align: left;
+    font-family: var(--font-body);
+    font-size: var(--text-caption);
+    font-weight: var(--font-weight-regular);
+    line-height: var(--leading-body);
+    color: var(--color-footer-muted);
+  }
+
+  .footer__meta-right {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-2xs);
+  }
+
+  .footer__meta p {
+    margin: 0;
+  }
+
+  @media (min-width: 768px) {
+    .footer__cols {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  /* Mobile: one column, wordmark first, dark full-bleed meta band at the bottom. */
+  @media (max-width: 1023.98px) {
+    .footer {
+      padding-block-end: 0;
+    }
+
+    .footer__cols {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    /* Contact is three rows of one rhythm: the tap-target height the links already carry sets the
+     * row and the plain address line matches it, so phone→email and email→address are the same
+     * distance apart instead of two different ones. */
+    .footer__col:has(.footer__link--phone) .footer__lines {
+      gap: 0;
+    }
+
+    .footer__col:has(.footer__link--phone) .footer__lines li {
+      display: flex;
+      align-items: center;
+      min-height: var(--space-xl);
+    }
+
+    .footer__meta {
+      margin-inline: calc(50% - 50vw);
+      padding-block: var(--space-lg);
+      padding-inline: calc(50vw - 50%);
+      background: color-mix(in oklab, var(--color-brand-primary) 88%, var(--color-ink));
+      border-top: 1px solid color-mix(in oklab, var(--color-on-primary) 15%, transparent);
+    }
+  }
+
+  @media (min-width: 1024px) {
+    .footer__cols {
+      grid-template-columns:
+        minmax(0, 1fr) minmax(0, 1fr) minmax(0, 2.2fr)
+        minmax(0, 1.1fr) minmax(0, 1.3fr);
+    }
+
+    .footer__spacer {
+      display: block;
+    }
+
+    .footer__label {
+      font-weight: var(--font-weight-medium);
+      color: var(--color-footer-muted);
+    }
+
+    .footer__link {
+      min-height: calc(var(--space-xl) + var(--space-2xs));
+      padding-block: 0;
+    }
+
+    .footer__wordmark {
+      order: 0;
+      font-size: min(calc(var(--text-wordmark) * 1.6), 10.3vw);
+      font-weight: var(--font-weight-medium);
+      white-space: nowrap;
+    }
+
+    .footer__meta {
+      flex-direction: row;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: var(--space-lg);
+    }
+
+    .footer__meta-right {
+      align-items: flex-end;
+      text-align: right;
+    }
+  }
+</style>
+
+<script>
+  import { onPageMotion } from "@studio/motion";
+
+  const wordmark = document.querySelector<HTMLElement>("[data-footer-wordmark]");
+
+  onPageMotion((motion) => {
+    if (wordmark) {
+      motion.reveal(wordmark, { duration: "duration.slow", ease: "ease.out" });
+    }
+  });
+</script>

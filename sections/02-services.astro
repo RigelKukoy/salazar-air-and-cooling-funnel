@@ -1,0 +1,461 @@
+---
+import { Picture } from "astro:assets";
+import type { ImageMetadata } from "astro";
+import services1 from "../app/assets/services-1.jpg";
+import services2 from "../app/assets/services-2.jpg";
+import services3 from "../app/assets/services-3.jpg";
+import { ANCHORS, PHONE, type Service } from "../lib/business";
+
+interface ServiceRow {
+  name: Service;
+  copy: string;
+  includes: string[];
+  price: string;
+  image: { src: ImageMetadata; alt: string };
+  emergency?: boolean;
+}
+
+const rows: ServiceRow[] = [
+  {
+    name: "AC Repair & Emergency",
+    copy: "AC quit, blowing warm air, or making strange noises? We fix capacitors, motors, leaks, and frozen coils—same day when available.",
+    includes: [
+      "Meter and pressure readings shown on the spot",
+      "Common capacitors, contactors and fan motors on the van",
+      "Flat quote first, with no after-hours markups",
+    ],
+    price: "$89 diagnostic (waived with repair)",
+    emergency: true,
+    image: {
+      src: services1,
+      alt: "A technician testing a capacitor with a multimeter at an open outdoor condenser on a hot afternoon",
+    },
+  },
+  {
+    name: "Maintenance & Cleaning",
+    copy: "Austin pollen and dust clog condenser fins every spring. We wash the coil, clear the drain and test every load before July.",
+    includes: [
+      "Outdoor coil wash and fin check",
+      "Drain line flush and float-switch test",
+      "Written readings left with you, never a sales pitch",
+    ],
+    price: "From $129",
+    image: {
+      src: services2,
+      alt: "A technician rinsing an outdoor condenser coil with a garden hose beside a house",
+    },
+  },
+  {
+    name: "New Unit Quote",
+    copy: "Old R-22 system, or rooms that never cool? We measure your ducts and heat load instead of guessing tonnage.",
+    includes: [
+      "Room-by-room heat-load calc and duct measurement",
+      "Side-by-side flat quotes that fit your panel",
+      "No commission pressure, and nobody calls to chase",
+    ],
+    price: "Free on-site quote",
+    image: {
+      src: services3,
+      alt: "A technician measuring attic ductwork with a tape measure, a clipboard beside him",
+    },
+  },
+];
+---
+
+<section id={ANCHORS.services} aria-labelledby="services-heading" class="services">
+  <div class="grid-12">
+    <div class="inner">
+      <header class="intro">
+        <h2 id="services-heading" class="heading">What we fix, and what it costs to start</h2>
+        <p class="lede">AC only. No heating, no commercial. Pick what fits and we'll take it from there.</p>
+      </header>
+      <ul class="rows">
+        {
+          rows.map((row) => (
+            <li class="row" data-services-row>
+              <div class="text">
+                {row.emergency && <p class="tag">Emergency</p>}
+                <h3 class="name">{row.name}</h3>
+                <div class="detail">
+                  <p class="copy">{row.copy}</p>
+                  <ul class="includes">
+                    {row.includes.map((item) => (
+                      <li class="include-item">{item}</li>
+                    ))}
+                  </ul>
+                  <div class="actions">
+                    <p class="price">{row.price}</p>
+                    <a class="book" href="#book" data-book data-book-service={row.name}>Book this →</a>
+                    {row.emergency && (
+                      <a class="call-now" href={PHONE.href}>
+                        Call now: {PHONE.display}
+                      </a>
+                    )}
+                  </div>
+                </div>
+              </div>
+              <div class="media">
+                <Picture
+                  src={row.image.src}
+                  formats={["avif", "webp"]}
+                  widths={[480, 800, 1200]}
+                  sizes="(min-width: 1024px) 45vw, 95vw"
+                  alt={row.image.alt}
+                  style={{ aspectRatio: "4 / 3", width: "100%", objectFit: "cover" }}
+                />
+              </div>
+            </li>
+          ))
+        }
+      </ul>
+    </div>
+  </div>
+</section>
+
+<style>
+  .services {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    box-sizing: content-box;
+    min-height: 100svh;
+    background: var(--color-surface-paper);
+    color: var(--color-ink);
+    padding-block: var(--space-band);
+  }
+
+  .inner {
+    grid-column: span 12;
+  }
+
+  .intro {
+    margin-bottom: var(--space-section);
+  }
+
+  .heading {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: min(var(--text-h2), 8vw);
+    font-weight: var(--font-weight-light);
+    line-height: var(--leading-heading);
+    text-wrap: balance;
+  }
+
+  .lede {
+    margin: var(--space-md) 0 0;
+    font-family: var(--font-body);
+    font-size: var(--text-lead);
+    font-weight: var(--font-weight-regular);
+    line-height: var(--leading-body);
+    color: var(--color-ink-muted);
+    text-wrap: pretty;
+  }
+
+  .rows {
+    display: grid;
+    gap: calc(var(--space-section) * 1.5);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-lg);
+    min-height: 85svh;
+    align-items: center;
+  }
+
+  .text {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: var(--space-2xl);
+  }
+
+  .tag {
+    margin: 0 0 var(--space-2xs);
+    font-family: var(--font-mono);
+    font-size: var(--text-small);
+    font-weight: var(--font-weight-medium);
+    line-height: var(--leading-heading);
+    color: var(--color-accent-emergency);
+  }
+
+  .name {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: min(var(--text-h2), 8vw);
+    font-weight: var(--font-weight-light);
+    line-height: var(--leading-heading);
+    text-wrap: balance;
+  }
+
+  .detail {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-md);
+  }
+
+  .copy {
+    max-width: 60ch;
+    margin: 0;
+    font-family: var(--font-body);
+    font-size: var(--text-body);
+    font-weight: var(--font-weight-regular);
+    line-height: var(--leading-body);
+    color: var(--color-ink-muted);
+    text-wrap: pretty;
+  }
+
+  .includes {
+    display: grid;
+    gap: var(--space-sm);
+    max-width: 60ch;
+    margin: 0;
+    padding: var(--space-md) 0;
+    list-style: none;
+    border-block: 1px solid var(--color-hairline);
+  }
+
+  .include-item {
+    position: relative;
+    padding-inline-start: var(--space-lg);
+    font-family: var(--font-body);
+    font-size: var(--text-body);
+    font-weight: var(--font-weight-regular);
+    line-height: var(--leading-body);
+    color: var(--color-ink);
+    text-wrap: pretty;
+  }
+
+  .include-item::before {
+    content: "—";
+    position: absolute;
+    inset-inline-start: 0;
+    font-family: var(--font-mono);
+    color: var(--color-brand-primary);
+  }
+
+  .price {
+    margin: 0;
+    font-family: var(--font-mono);
+    font-size: var(--text-h3);
+    font-weight: var(--font-weight-bold);
+    line-height: var(--leading-heading);
+    color: var(--color-brand-primary);
+  }
+
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-md);
+    margin-top: var(--space-xs);
+  }
+
+  .book,
+  .call-now {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: calc(var(--space-xl) + var(--space-2xs));
+    padding: var(--space-xs) var(--space-lg);
+    border-radius: var(--radius-pill);
+    font-family: var(--font-body);
+    font-size: var(--text-body);
+    font-weight: var(--font-weight-medium);
+    line-height: var(--leading-heading);
+    text-decoration: none;
+  }
+
+  .book {
+    background: var(--color-brand-primary);
+    color: var(--color-on-primary);
+  }
+
+  .book:hover {
+    background: var(--color-brand-primary-hover);
+  }
+
+  .call-now {
+    padding-inline: var(--space-2xs);
+    color: var(--color-accent-emergency);
+  }
+
+  .call-now:hover {
+    text-decoration: underline;
+  }
+
+  .book:focus-visible,
+  .call-now:focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+
+  .media {
+    position: relative;
+    order: -1;
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    min-height: 0;
+    overflow: hidden;
+    border-radius: var(--radius-card);
+  }
+
+  .media :global([role="img"]),
+  .media :global(img) {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  /* <Picture> adds a <picture> between .media and the photo; contents keeps the img the box that
+   * fills (and, at >=1024px, is height-constrained by) the media frame. */
+  .media :global(picture) {
+    display: contents;
+  }
+
+  .media :global([role="img"] > p) {
+    position: absolute;
+    inset-block-start: var(--space-md);
+    inset-inline-end: var(--space-md);
+    max-width: calc(100% - var(--space-md) * 2);
+    margin: 0;
+    padding: var(--space-2xs) var(--space-sm);
+    overflow: hidden;
+    border-radius: var(--radius-field);
+    background: var(--color-surface-paper);
+    color: var(--color-ink-muted);
+    font-family: var(--font-body);
+    font-size: var(--text-small);
+    line-height: var(--leading-heading);
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
+  .media :global([role="img"] > ul) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  @media (max-width: 1023.98px) {
+    /* Single column: no viewport-height floor, so the copy sits right under the photo. */
+    .row {
+      min-height: 0;
+    }
+
+    .text {
+      gap: var(--space-sm);
+      justify-content: flex-start;
+    }
+
+    .name {
+      font-size: min(var(--text-h2), 7vw);
+      font-weight: var(--font-weight-medium);
+    }
+
+    /* User 2026-11-28: no divider lines around the list on mobile; desktop keeps its hairlines. */
+    .includes {
+      gap: var(--space-xs);
+      padding-block: 0;
+      border-block: 0;
+    }
+
+    /* Rows sat 144px apart on phones (the desktop rhythm), which read as dead space after each
+     * actions row; one band gap still separates the services. */
+    .rows {
+      gap: var(--space-2xl);
+    }
+
+    /* The 24/7 line belongs to the actions row: its own last line, not a new block below it. */
+    .actions {
+      row-gap: var(--space-2xs);
+    }
+
+    .call-now {
+      flex-basis: 100%;
+      margin-block-start: 0;
+      /* Full-width row, but the text stays on the content edge like the price above it. */
+      justify-content: flex-start;
+    }
+  }
+
+  @media (max-width: 767.98px) {
+    .intro {
+      text-align: center;
+    }
+
+    .lede {
+      margin-inline: auto;
+      font-size: var(--text-body);
+    }
+  }
+
+  @media (min-width: 1024px) {
+    .text {
+      gap: var(--space-2xl);
+    }
+
+    .row {
+      grid-template-columns: minmax(0, 5fr) minmax(0, 1fr) minmax(0, 6fr);
+      gap: 0;
+    }
+
+    .row:nth-child(even) {
+      grid-template-columns: minmax(0, 6fr) minmax(0, 1fr) minmax(0, 5fr);
+    }
+
+    .text {
+      grid-column: 1;
+      grid-row: 1;
+      padding-block: var(--space-lg);
+    }
+
+    .row:nth-child(even) .text {
+      grid-column: 3;
+    }
+
+    .media {
+      grid-column: 3;
+      grid-row: 1;
+      order: 0;
+      height: 65svh;
+      aspect-ratio: auto;
+      align-self: center;
+    }
+
+    .row:nth-child(even) .media {
+      grid-column: 1;
+    }
+
+    .media > :global(div) {
+      height: 100%;
+    }
+  }
+</style>
+
+<script>
+  import { onPageMotion } from "@studio/motion";
+
+  const rows = document.querySelector<HTMLElement>(".rows");
+
+  onPageMotion((motion) => {
+    if (rows) {
+      motion.stagger(rows, {
+        duration: "duration.slow",
+        ease: "ease.out",
+        each: "duration.stagger",
+        distance: "space.lift",
+      });
+    }
+  });
+</script>

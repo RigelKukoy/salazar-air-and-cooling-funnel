@@ -1,0 +1,47 @@
+@import "tailwindcss";
+@import "./theme.css";
+
+/* The Astro Fonts API registers each self-hosted family under a hashed name
+ * (`Switzer-ea25b9925cd66a01`) and exposes it through its CSS variable, so the design tokens in
+ * theme.css — which name the families literally — point at the generated stack instead. Same
+ * families, same fallbacks, no third-party stylesheet. */
+:root {
+  --font-body: var(--font-switzer);
+  --font-display: var(--font-switzer);
+  --font-mono: var(--font-fragment-mono);
+}
+
+/* Band rhythm (user, 2026-11-27: too much space between sections; reduced ~30%). Full-height
+ * sections use `box-sizing: content-box` so their content keeps at least one viewport and this
+ * padding sits outside it, above and below. */
+:root {
+  --space-band: clamp(var(--space-2xl), 10svh, calc(var(--space-section) * 1.25));
+}
+
+/* Page ground (DESIGN.md: White Card is the floor). Bands that sit on Warm Paper set their own ground. */
+body {
+  background: var(--color-surface-paper);
+}
+
+/* The one content column: 95% of the viewport on mobile, 90% from 1024px, capped at the grid max width.
+ * Every section, nav and footer inner wrapper uses `.site-width` (or `.grid-12`, which includes it), so
+ * all left content edges share one vertical line. Full-bleed grounds live on the section, never here. */
+.site-width,
+.grid-12 {
+  width: min(95vw, var(--grid-max-width));
+  margin-inline: auto;
+  padding-inline: 0;
+}
+
+@media (min-width: 1024px) {
+  .site-width,
+  .grid-12 {
+    width: min(90vw, var(--grid-max-width));
+  }
+}
+
+.grid-12 {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: var(--grid-gutter);
+}

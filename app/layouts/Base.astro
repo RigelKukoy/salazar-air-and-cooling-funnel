@@ -1,0 +1,93 @@
+---
+import { Font } from "astro:assets";
+import { parseTokens } from "@studio/contracts";
+import { buildHeadMeta, faqJsonLd, localBusinessJsonLd, seo, serializeJson, serializeJsonLd } from "../../lib/seo";
+import Nav from "../../slots/nav.astro";
+import Footer from "../../slots/footer.astro";
+import tokensJson from "../../brand/tokens.json";
+import siteConfig from "../../site.config.json";
+import "../globals.css";
+
+interface Props {
+  title?: string;
+  noindex?: boolean;
+}
+
+const parsedTokens = parseTokens(JSON.stringify(tokensJson));
+if (!parsedTokens.ok) {
+  throw new Error(`Invalid brand/tokens.json:\n${parsedTokens.issues.map((i) => `  ${i.path}: ${i.message}`).join("\n")}`);
+}
+const serializedTokens = serializeJson(parsedTokens.value);
+
+const { title, noindex = false } = Astro.props;
+const siteName = (siteConfig as { name: string }).name;
+const head = buildHeadMeta(siteName, {
+  ...(title !== undefined ? { title } : {}),
+  noindex,
+  pathname: Astro.url.pathname,
+});
+const faqLd = seo ? faqJsonLd(seo) : null;
+---
+
+<html lang={seo?.locale ?? "en"}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{head.title}</title>
+    <link
+      rel="icon"
+      type="image/svg+xml"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2300669d'/%3E%3Ctext x='16' y='22' text-anchor='middle' font-family='system-ui,sans-serif' font-size='18' font-weight='600' fill='%23ffffff'%3ES%3C/text%3E%3C/svg%3E"
+    />
+    <Font cssVariable="--font-switzer" preload={[{ weight: "400" }, { weight: "500" }]} />
+    <Font cssVariable="--font-fragment-mono" />
+    <link rel="preconnect" href="https://app.cal.com" />
+    <meta name="robots" content={head.robots} />
+    {head.description && <meta name="description" content={head.description} />}
+    {head.canonical && <link rel="canonical" href={head.canonical} />}
+    {
+      head.openGraph && (
+        <>
+          <meta property="og:type" content={head.openGraph.type} />
+          <meta property="og:url" content={head.openGraph.url} />
+          <meta property="og:site_name" content={head.openGraph.siteName} />
+          <meta property="og:locale" content={head.openGraph.locale} />
+          <meta property="og:title" content={head.openGraph.title} />
+          <meta property="og:description" content={head.openGraph.description} />
+          {head.openGraph.image && <meta property="og:image" content={head.openGraph.image} />}
+        </>
+      )
+    }
+    {head.twitter && <meta name="twitter:card" content={head.twitter.card} />}
+    {seo && <script is:inline type="application/ld+json" set:html={serializeJsonLd(localBusinessJsonLd(seo))} />}
+    {faqLd && <script is:inline type="application/ld+json" set:html={serializeJsonLd(faqLd)} />}
+  </head>
+  <body>
+    <Nav />
+    <main>
+      <slot />
+    </main>
+    <Footer />
+    <script is:inline type="application/json" id="studio-motion-tokens" set:html={serializedTokens} />
+    <script>
+      import type { TokensFile } from "@studio/contracts";
+      import { createMotion, publishPageMotion } from "@studio/motion";
+
+      const tokensEl = document.getElementById("studio-motion-tokens");
+      if (!tokensEl?.textContent) {
+        throw new Error("Missing #studio-motion-tokens payload");
+      }
+      const tokens = JSON.parse(tokensEl.textContent) as TokensFile;
+      const motion = createMotion(tokens);
+      const unpublish = publishPageMotion(motion);
+
+      // Adding Astro view transitions (<ClientRouter />) requires re-init on `astro:page-load`.
+      window.addEventListener("pagehide", (event) => {
+        if (event.persisted === false) {
+          unpublish();
+          motion.destroy();
+        }
+      });
+    </script>
+  </body>
+</html>

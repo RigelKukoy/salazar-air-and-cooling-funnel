@@ -1,0 +1,6 @@
+/* Tailwind does not scan node_modules: register @studio/specimen's sources explicitly. Sites are
+   generated at <repo>/sites/<name>, so the hoisted workspace package sits four levels up.
+   source(none): this sheet emits only the specimen's utilities; the site's own come from globals.css. */
+@import "tailwindcss" source(none);
+@import "../theme.css";
+@source "../../../../packages/specimen/src";

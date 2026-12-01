@@ -1,0 +1,410 @@
+---
+import { Image } from "astro:assets";
+import reviewLinda from "../app/assets/review-linda.jpg";
+import reviewRay from "../app/assets/review-ray.jpg";
+import reviewTeresa from "../app/assets/review-teresa.jpg";
+import reviewDon from "../app/assets/review-don.jpg";
+import reviewGloria from "../app/assets/review-gloria.jpg";
+import { ANCHORS } from "../lib/business";
+
+// copy.md order, verbatim. The attribution is split at its comma only for layout (name over
+// neighbourhood); the comma stays in the DOM, visually hidden.
+const reviews = [
+  {
+    quote:
+      `"Our AC died on a 102-degree afternoon. The tech showed me the burned-out capacitor on his meter before he touched anything, and the price he quoted is the price I paid."`,
+    name: "Linda",
+    area: "Travis Heights",
+    avatar: reviewLinda,
+  },
+  {
+    quote:
+      `"Water was coming through the hallway ceiling. Turned out to be a clogged condensate line. They flushed it, showed me where it backs up, and didn't try to sell me anything else."`,
+    name: "Ray",
+    area: "Garrison Park",
+    avatar: reviewRay,
+  },
+  {
+    quote: `"I got a text with my tech's name before the truck pulled up. That matters when you live alone."`,
+    name: "Teresa",
+    area: "Bouldin Creek",
+    avatar: reviewTeresa,
+  },
+  {
+    quote:
+      `"They measured the attic ducts and walked me through the numbers. No pressure. I took a week to decide and nobody called to push me."`,
+    name: "Don",
+    area: "Onion Creek",
+    avatar: reviewDon,
+  },
+  {
+    quote:
+      `"Booked the spring tune-up. He cleaned the coil, flushed the drain line and showed me the amp readings before he left. Done in an hour, and no upsell."`,
+    name: "Gloria",
+    area: "Barton Hills",
+    avatar: reviewGloria,
+  },
+];
+---
+
+<section id={ANCHORS.reviews} class="testimonial" aria-labelledby="reviews-heading">
+  <svg class="g-sprite" aria-hidden="true" focusable="false">
+    <symbol id="reviews-g-mark" viewBox="0 0 24 24">
+      <path
+        fill="currentColor"
+        d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
+      ></path>
+      <path
+        fill="currentColor"
+        d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"
+      ></path>
+      <path
+        fill="currentColor"
+        d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"
+      ></path>
+      <path
+        fill="currentColor"
+        d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"
+      ></path>
+    </symbol>
+  </svg>
+
+  <div class="shell site-width">
+    <header class="header" data-reviews-header>
+      <h2 id="reviews-heading" class="heading">What Austin homeowners say</h2>
+      <div class="badge">
+        <svg class="g-mark g-mark--badge" role="img" aria-label="Google">
+          <use href="#reviews-g-mark"></use>
+        </svg>
+        <span class="badge-stars" aria-hidden="true">★★★★★</span>
+        <span class="badge-score">4.9</span>
+        <span class="badge-sep" aria-hidden="true">·</span>
+        <span class="badge-note">Sample reviews</span>
+      </div>
+    </header>
+
+    <ul class="cards">
+      {
+        reviews.map((r) => (
+          <li class="cell">
+            <figure class="review">
+              <blockquote class="quote">{r.quote}</blockquote>
+              <figcaption class="attribution">
+                <span class="g-box" aria-hidden="true">
+                  <Image
+                    class="avatar"
+                    src={r.avatar}
+                    alt=""
+                    width={96}
+                    height={96}
+                    densities={[1, 2]}
+                    format="webp"
+                  />
+                  <span class="g-chip">
+                    <svg class="g-mark g-mark--mini" focusable="false">
+                      <use href="#reviews-g-mark"></use>
+                    </svg>
+                  </span>
+                </span>
+                <span class="who">
+                  <span class="who-name">
+                    {r.name}
+                    <span class="visually-hidden">,</span>
+                  </span>
+                  <span class="who-area">{r.area}</span>
+                </span>
+              </figcaption>
+            </figure>
+          </li>
+        ))
+      }
+    </ul>
+  </div>
+</section>
+
+<style>
+  /* One viewport at minimum; the header and cards centre inside it so the extra height reads as
+   * deliberate whitespace above and below the review grid. */
+  .testimonial {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    min-height: 100svh;
+    padding-block: var(--space-band);
+    box-sizing: content-box;
+  }
+
+  .g-sprite {
+    position: absolute;
+    width: 0;
+    height: 0;
+    overflow: hidden;
+  }
+
+  .header {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-md);
+  }
+
+  .heading {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: var(--text-h2);
+    font-weight: var(--font-weight-light);
+    line-height: var(--leading-heading);
+    color: var(--color-ink);
+  }
+
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-xs);
+    padding: var(--space-xs) var(--space-md);
+    border: 1px solid var(--color-hairline);
+    border-radius: var(--radius-pill);
+    background: var(--color-surface-warm);
+    font-size: var(--text-small);
+    color: var(--color-ink);
+  }
+
+  .g-mark {
+    display: block;
+    flex: none;
+  }
+
+  .g-mark--badge {
+    width: var(--space-lg);
+    height: var(--space-lg);
+  }
+
+  .g-mark--mini {
+    width: var(--space-sm);
+    height: var(--space-sm);
+    color: var(--color-ink-muted);
+  }
+
+  .badge-stars {
+    color: var(--color-ink);
+  }
+
+  .badge-score {
+    font-family: var(--font-mono);
+    font-weight: var(--font-weight-medium);
+  }
+
+  .badge-sep,
+  .badge-note {
+    color: var(--color-ink-muted);
+  }
+
+  /* Framed grid: the 1px gaps show the list's ground, so every rule between cells and the outer
+   * frame are one hairline in Stone Border. Cells are White Card on the Warm Paper page (the pale
+   * blue tint read cold against the warm palette; user, 2026-11-27). Mobile: a horizontal snap row. */
+  .cards {
+    display: flex;
+    gap: 1px;
+    margin: var(--space-2xl) 0 0;
+    padding: 0;
+    list-style: none;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    border: 1px solid var(--color-field-border);
+    background: var(--color-field-border);
+  }
+
+  /* position: relative keeps each cell's visually-hidden comma inside the scroller; without it the
+   * absolute span escapes to the page and widens the mobile layout viewport. */
+  .cell {
+    position: relative;
+    flex: 0 0 85%;
+    min-width: 0;
+    scroll-snap-align: start;
+    background: var(--color-surface-warm);
+  }
+
+  .review {
+    height: 100%;
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-xl);
+    padding: var(--space-xl);
+  }
+
+  .quote {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: var(--text-h3);
+    font-weight: var(--font-weight-regular);
+    line-height: var(--leading-heading);
+    color: var(--color-ink);
+  }
+
+  .attribution {
+    margin: 0;
+    margin-block-start: auto;
+    display: flex;
+    align-items: center;
+    gap: var(--space-md);
+  }
+
+  .g-box {
+    position: relative;
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: calc(var(--space-xl) + var(--space-2xs));
+    height: calc(var(--space-xl) + var(--space-2xs));
+    border-radius: var(--radius-pill);
+    background: var(--color-surface-paper);
+  }
+
+  .avatar {
+    display: block;
+    width: 100%;
+    height: 100%;
+    border-radius: var(--radius-pill);
+    object-fit: cover;
+  }
+
+  .g-chip {
+    position: absolute;
+    inset-block-end: 0;
+    inset-inline-end: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: var(--space-md);
+    height: var(--space-md);
+    border: 1px solid var(--color-hairline);
+    border-radius: var(--radius-pill);
+    background: var(--color-surface-paper);
+  }
+
+  .who {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2xs);
+    font-family: var(--font-body);
+    font-size: var(--text-small);
+    line-height: var(--leading-heading);
+  }
+
+  .who-name {
+    font-weight: var(--font-weight-medium);
+    color: var(--color-ink);
+  }
+
+  .who-area {
+    color: var(--color-ink-muted);
+  }
+
+  .visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  @media (min-width: 768px) {
+    .header {
+      flex-direction: row;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: var(--space-lg);
+    }
+
+    .badge {
+      flex: none;
+    }
+
+    .cell {
+      flex-basis: 45%;
+    }
+  }
+
+  @media (max-width: 1023.98px) {
+    /* One bordered column of cards instead of the horizontal snap row. */
+    .cards {
+      display: flex;
+      flex-direction: column;
+      gap: 0;
+      overflow: hidden;
+      scroll-snap-type: none;
+      border-radius: var(--radius-card);
+      border: 1px solid var(--color-field-border);
+      background: var(--color-surface-warm);
+    }
+
+    .cell {
+      flex: none;
+      width: 100%;
+      scroll-snap-align: none;
+    }
+
+    .cell + .cell {
+      border-block-start: 1px solid var(--color-field-border);
+    }
+  }
+
+  @media (max-width: 767.98px) {
+    .header {
+      align-items: center;
+      text-align: center;
+    }
+  }
+
+  /* Three across, then two across: six tracks, cells span two (top) or three (bottom). */
+  @media (min-width: 1024px) {
+    .cards {
+      display: grid;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      overflow: visible;
+      scroll-snap-type: none;
+    }
+
+    .cell {
+      grid-column: span 2;
+    }
+
+    .cell:nth-child(n + 4) {
+      grid-column: span 3;
+    }
+
+    .review {
+      gap: var(--space-2xl);
+      padding: var(--space-2xl);
+    }
+  }
+</style>
+
+<script>
+  import { onPageMotion } from "@studio/motion";
+
+  const header = document.querySelector<HTMLElement>("[data-reviews-header]");
+  const cards = document.querySelector<HTMLElement>(".cards");
+
+  // Subtle by request (2026-11-28): header and grid each fade in once with a small rise. No per-card
+  // stagger: fading cells one by one exposed the grid's hairline ground as dark blocks.
+  // Below 1024px the cards stack into one tall column, so each card reveals on its own scroll trigger
+  // (same fix as the FAQ). The column paints its own warm ground, so no hairline shows through.
+  // Breakpoint is read once at load; a resize across 1024px keeps the first choice.
+  const stacked = window.matchMedia("(max-width: 1023.98px)").matches;
+  onPageMotion((motion) => {
+    if (header) {
+      motion.reveal(header, { duration: "duration.slow", ease: "ease.out", distance: "space.nudge" });
+    }
+    if (!cards) return;
+    const opts = { duration: "duration.slow", ease: "ease.out", distance: "space.nudge" } as const;
+    if (stacked) {
+      for (const cell of cards.children) motion.reveal(cell as HTMLElement, opts);
+    } else {
+      motion.reveal(cards, opts);
+    }
+  });
+</script>

@@ -1,0 +1,60 @@
+{
+  "name": "Salazar-leads-error",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "72ada372-5c51-4c2a-aa58-01ede4e40c40",
+      "name": "Salazar errors",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "YOUR_SLACK_CHANNEL_ID"
+        },
+        "messageType": "block",
+        "blocksUi": "={{\n  {\n    \"blocks\": [\n      { \"type\": \"header\", \"text\": { \"type\": \"plain_text\", \"text\": \":rotating_light: Workflow failed\", \"emoji\": true } },\n      { \"type\": \"section\", \"fields\": [\n        { \"type\": \"mrkdwn\", \"text\": `*Workflow:*\\n${$('Salazar errors').item.json.workflow?.name ?? 'Unknown'}` },\n        { \"type\": \"mrkdwn\", \"text\": `*Exec:*\\n${$('Salazar errors').item.json.execution?.id ?? 'N/A'}` }\n      ] },\n      { \"type\": \"section\", \"fields\": [\n        { \"type\": \"mrkdwn\", \"text\": `*Failed node:*\\n${$('Salazar errors').item.json.execution?.lastNodeExecuted ?? 'Unknown'}` },\n        { \"type\": \"mrkdwn\", \"text\": `*Mode:*\\n${$('Salazar errors').item.json.execution?.mode ?? 'Unknown'}` }\n      ] },\n      { \"type\": \"section\", \"text\": { \"type\": \"mrkdwn\", \"text\": `*Error:*\\n\\`\\`\\`${($('Salazar errors').item.json.execution?.error?.message ?? 'No error message').slice(0, 2900)}\\`\\`\\`` } }\n    ]\n  }\n}}",
+        "text": "={{ $('Salazar errors').item.json.workflow.name }} failed at {{ $('Salazar errors').item.json.execution.lastNodeExecuted }} (exec {{ $('Salazar errors').item.json.execution.id }})",
+        "otherOptions": {}
+      },
+      "id": "96e92e14-c3d1-44a7-88b9-37f55a7a3640",
+      "name": "Send a message",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.7,
+      "position": [
+        224,
+        0
+      ],
+      "credentials": {
+        "slackApi": {
+          "id": "YOUR_CREDENTIAL_ID",
+          "name": "Slack account"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Salazar errors": {
+      "main": [
+        [
+          {
+            "node": "Send a message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

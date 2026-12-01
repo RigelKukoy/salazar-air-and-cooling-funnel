@@ -1,0 +1,350 @@
+---
+import { Picture } from "astro:assets";
+import valueImage from "../app/assets/value-proposition-1.jpg";
+import { ANCHORS, PHONE } from "../lib/business";
+
+const policies = [
+  "Before the truck pulls up, you get a text with your tech's name.",
+  "On site, your tech shows you the amp draw and coil condition. You see what we see.",
+  "You get a flat price before any work starts, and no surprise fees when the job wraps.",
+  "If anything sounds off the next week, you have the direct shop number.",
+];
+---
+
+<section id={ANCHORS.promise} aria-labelledby="promise-heading" class="value">
+  <div class="grid-12 value__grid">
+    <div class="value__head" data-value-head>
+      <h2 id="promise-heading" class="value__heading">
+        No surprises, from the first text to the final bill.
+      </h2>
+    </div>
+
+    <div class="value__aside" data-value-aside>
+      <p class="value__emergency">
+        No cooling after hours? Our emergency line is open 24/7:{" "}
+        <a class="value__phone" href={PHONE.href}>{PHONE.display}</a>
+      </p>
+      <a class="value__cta" href="#book" data-book>Book Now</a>
+    </div>
+
+    <figure class="value__figure" data-value-figure>
+      <div class="value__photo">
+        <div class="value__photo-inner" data-value-parallax>
+          <Picture
+            src={valueImage}
+            formats={["avif", "webp"]}
+            widths={[480, 800, 1200, 1600, 2000]}
+            sizes="100vw"
+            alt="Mateo at the morning dispatch board in the South Austin shop, a van visible through the open bay door"
+            data-value-parallax-img
+            style={{ aspectRatio: "4 / 3", width: "100%", objectFit: "cover" }}
+          />
+        </div>
+      </div>
+      <div class="value__card">
+        <ol class="value__policies">
+          {
+            policies.map((line, index) => (
+              <li>
+                <span class="value__num" aria-hidden="true">
+                  {String(index + 1).padStart(2, "0")}
+                </span>
+                <span>{line}</span>
+              </li>
+            ))
+          }
+        </ol>
+      </div>
+    </figure>
+  </div>
+</section>
+
+<style>
+  .value {
+    display: flex;
+    flex-direction: column;
+    box-sizing: content-box;
+    min-height: 100svh;
+    padding-block: var(--space-band);
+    background: var(--color-surface-warm);
+    overflow-x: clip;
+  }
+
+  .value__grid {
+    flex: 1;
+    align-content: space-between;
+    row-gap: var(--space-xl);
+  }
+
+  .value__head,
+  .value__aside,
+  .value__figure {
+    grid-column: 1 / -1;
+  }
+
+  .value__heading {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: min(var(--text-h2), 8vw);
+    font-weight: var(--font-weight-light);
+    line-height: var(--leading-heading);
+    color: var(--color-ink);
+    text-wrap: balance;
+  }
+
+  .value__aside {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-lg);
+  }
+
+  .value__emergency {
+    margin: 0;
+    font-size: var(--text-body);
+    line-height: var(--leading-body);
+    color: var(--color-ink-muted);
+  }
+
+  .value__phone {
+    display: inline-block;
+    min-height: calc(var(--space-xl) + var(--space-2xs));
+    padding-block: var(--space-2xs);
+    color: var(--color-ink);
+    font-family: var(--font-mono);
+    font-weight: var(--font-weight-medium);
+    text-decoration: underline;
+    text-underline-offset: var(--space-2xs);
+  }
+
+  .value__phone:focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+
+  .value__cta {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: calc(var(--space-xl) + var(--space-2xs));
+    padding: var(--space-sm) var(--space-xl);
+    border-radius: var(--radius-pill);
+    background: var(--color-brand-primary);
+    color: var(--color-on-primary);
+    font-family: var(--font-body);
+    font-size: var(--text-body);
+    font-weight: var(--font-weight-medium);
+    line-height: var(--leading-heading);
+    text-decoration: none;
+  }
+
+  .value__cta:hover {
+    background: var(--color-brand-primary-hover);
+  }
+
+  .value__cta:focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+
+  .value__figure {
+    position: relative;
+    width: 100vw;
+    margin: 0;
+    margin-inline: calc(50% - 50vw);
+  }
+
+  /* Mobile: full-bleed photo, then a full-width ink band flush underneath. */
+  .value__photo {
+    position: relative;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 4 / 3;
+    overflow: hidden;
+    border-radius: 0;
+  }
+
+  .value__photo-inner {
+    position: absolute;
+    inset-inline: 0;
+    inset-block: calc(-1 * (var(--space-section) + var(--space-2xl)));
+  }
+
+  .value__photo :global([role="img"]),
+  .value__photo :global(img) {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  /* <Picture>'s <picture> wrapper would otherwise be the box the img's 100% height resolves
+   * against; contents keeps the parallax img laid out by .value__photo-inner. */
+  .value__photo-inner :global(picture) {
+    display: contents;
+  }
+
+  /* The placeholder's brief stays in the DOM for the asset stage: the subject line becomes one small
+   * caption pinned top-right (clear of the ink card), the swatch list is visually hidden. */
+  .value__photo :global([role="img"] > p) {
+    position: absolute;
+    inset-block-start: var(--space-md);
+    inset-inline-end: var(--space-md);
+    max-width: calc(100% - var(--space-md) * 2);
+    margin: 0;
+    padding: var(--space-2xs) var(--space-sm);
+    overflow: hidden;
+    border-radius: var(--radius-field);
+    background: var(--color-surface-paper);
+    color: var(--color-ink-muted);
+    font-family: var(--font-body);
+    font-size: var(--text-small);
+    line-height: var(--leading-heading);
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
+  .value__photo :global([role="img"] > ul) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .value__card {
+    margin-block-start: 0;
+    padding: var(--space-xl) max(var(--space-lg), 2.5vw);
+    border-radius: 0;
+    background: var(--color-ink);
+    color: var(--color-on-primary);
+  }
+
+  .value__policies {
+    display: grid;
+    row-gap: var(--space-md);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: var(--text-body);
+    line-height: var(--leading-body);
+  }
+
+  .value__policies li {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    column-gap: var(--space-sm);
+  }
+
+  .value__num {
+    font-family: var(--font-mono);
+    font-size: var(--text-small);
+    line-height: var(--leading-body);
+    color: var(--color-footer-muted);
+  }
+
+  @media (max-width: 767.98px) {
+    .value__head,
+    .value__aside {
+      align-items: center;
+      text-align: center;
+    }
+  }
+
+  /* < 1024px: the photo and the ink band together fill exactly one screen under the 60px sticky
+   * nav (nav-bar: 8 + 44 + 8). The photo takes whatever the band does not, so the band's text
+   * height never pushes the pair past a viewport. */
+  @media (max-width: 1023.98px) {
+    .value__figure {
+      display: flex;
+      flex-direction: column;
+      height: calc(100svh - (var(--space-xl) + var(--space-2xs) + 2 * var(--space-xs)));
+    }
+
+    .value__photo {
+      flex: 1 1 auto;
+      height: auto;
+      min-height: 0;
+      aspect-ratio: auto;
+    }
+
+    .value__card {
+      flex: 0 0 auto;
+    }
+
+    .value__heading {
+      font-size: min(var(--text-h2), 7vw);
+    }
+
+    /* Sits at the nav's Book Now pill: 14px label, 8/24 padding, 44px tap target. */
+    .value__cta {
+      padding: var(--space-xs) var(--space-lg);
+      font-size: var(--text-small);
+    }
+  }
+
+  @media (min-width: 1024px) {
+    .value__head {
+      grid-column: 1 / span 6;
+    }
+
+    .value__aside {
+      grid-column: 9 / span 4;
+      align-items: flex-end;
+      text-align: end;
+    }
+
+    .value__figure {
+      width: auto;
+      margin-inline: 0;
+    }
+
+    .value__photo {
+      height: 120svh;
+      aspect-ratio: auto;
+      border-radius: var(--radius-card);
+    }
+
+    /* Zetta: one ink box in the photo's lower-left, floating over the image. */
+    .value__card {
+      position: absolute;
+      inset-block-end: var(--space-xl);
+      inset-inline-start: var(--space-xl);
+      max-width: 44ch;
+      margin-block-start: 0;
+      padding: var(--space-lg);
+      border-radius: var(--radius-field);
+    }
+  }
+</style>
+
+<script>
+  import { onPageMotion } from "@studio/motion";
+
+  const head = document.querySelector<HTMLElement>("[data-value-head]");
+  const aside = document.querySelector<HTMLElement>("[data-value-aside]");
+  const figure = document.querySelector<HTMLElement>("[data-value-figure]");
+  const parallaxEl = document.querySelector<HTMLElement>("[data-value-parallax]");
+  const parallaxImg = document.querySelector<HTMLElement>("[data-value-parallax-img]");
+
+  onPageMotion((motion) => {
+    if (head) {
+      motion.reveal(head, { duration: "duration.slow", ease: "ease.out", distance: "space.lift" });
+    }
+    if (aside) {
+      motion.reveal(aside, { duration: "duration.slow", ease: "ease.out", distance: "space.lift" });
+    }
+    if (figure) {
+      motion.reveal(figure, { duration: "duration.slow", ease: "ease.out" });
+    }
+    if (parallaxEl) {
+      motion.parallax(parallaxEl, { distance: "space.section" });
+    }
+    if (parallaxImg) {
+      motion.parallax(parallaxImg, { distance: "space.2xl" });
+    }
+  });
+</script>

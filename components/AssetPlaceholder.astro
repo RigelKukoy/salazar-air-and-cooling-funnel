@@ -1,0 +1,59 @@
+---
+import { parseAssetBrief, parseTokens, type AssetBrief } from "@studio/contracts";
+import { cssVarFor } from "@studio/tokens";
+import tokensJson from "../brand/tokens.json";
+
+interface Props {
+  brief: AssetBrief;
+}
+
+const PLACEHOLDER_FALLBACK = "color-mix(in oklab, currentColor 12%, transparent)";
+
+function brandColorPaths(): Set<string> {
+  const parsed = parseTokens(JSON.stringify(tokensJson));
+  if (!parsed.ok) return new Set();
+  return new Set(Object.values(parsed.value.tokens).filter((t) => t.type === "color").map((t) => t.path));
+}
+
+function placeholderBackground(known: Set<string>): string {
+  if (known.has("color.placeholder")) return `var(${cssVarFor("color.placeholder", "color")})`;
+  return PLACEHOLDER_FALLBACK;
+}
+
+const { brief } = Astro.props;
+const parsed = parseAssetBrief(JSON.stringify(brief));
+const known = parsed.ok ? brandColorPaths() : new Set<string>();
+const parts = parsed.ok ? parsed.value.aspect.split(":") : [];
+const aspect = `${parts[0]} / ${parts[1]}`;
+---
+
+{
+  !parsed.ok ? (
+    <div role="img" aria-label="Invalid asset brief">
+      Invalid asset brief: {parsed.issues.map((i) => `${i.path}: ${i.message}`).join("; ")}
+    </div>
+  ) : (
+    <div
+      role="img"
+      aria-label={parsed.value.subject}
+      style={`aspect-ratio: ${aspect}; background: ${placeholderBackground(known)};`}
+    >
+      <p>
+        {parsed.value.subject} — {parsed.value.mood} — {parsed.value.aspect}
+      </p>
+      <ul>
+        {parsed.value.paletteTokens.map((path) =>
+          known.has(path) ? (
+            <li data-swatch="known" title={path} class="size-4" style={`background: var(${cssVarFor(path, "color")});`}>
+              {path}
+            </li>
+          ) : (
+            <li data-swatch="unknown" title={path} class="size-4 border border-dashed">
+              {path}: unknown token
+            </li>
+          ),
+        )}
+      </ul>
+    </div>
+  )
+}

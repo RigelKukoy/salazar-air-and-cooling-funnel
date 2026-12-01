@@ -1,0 +1,8 @@
+---
+// The page footer renders here, outside <main>, so the contentinfo landmark is top-level.
+// sections/08-footer.astro stays in `sections/` (build tooling requires it) but emits
+// nothing when rendered from sections/index.ts; the `inSlot` prop turns it on here.
+import FooterSection from "../sections/08-footer.astro";
+---
+
+<FooterSection inSlot />

@@ -1,0 +1,271 @@
+---
+import { ANCHORS, PHONE } from "../lib/business";
+
+const faq = [
+  {
+    question: "Can you come out today?",
+    answer:
+      "Same day when we can. Book online or call (512) 555-0148, and Mateo will fit you into the next open dispatch window. For a no-cooling emergency after hours, call the same number. We answer 24/7.",
+  },
+  {
+    question: "What does it cost before you even look?",
+    answer:
+      "An AC repair visit starts with an $89 diagnostic. Maintenance and cleaning starts from $129. A new unit quote is free and done on site.",
+  },
+  {
+    question: "Will you try to sell me a whole new system?",
+    answer:
+      "Repair comes first. Your tech shows you the amp draw and coil condition, then gives you a flat price before any work starts. If you want to replace an old unit, we measure, show you the numbers and quote a flat price.",
+  },
+  {
+    question: "Is a tune-up just a sales visit?",
+    answer:
+      "No. Maintenance is coil cleaning, a condensate line flush and an amp-draw check before summer hits, from $129.",
+  },
+  {
+    question: "Do you serve my area?",
+    answer:
+      "We serve South Austin ZIPs 78704, 78744, 78745, 78748, 78749. We're based in South Austin. Not sure? Call us at (512) 555-0148.",
+  },
+  {
+    question: "Are your techs certified?",
+    answer: "Yes. All three of our techs are NATE-certified, and we're licensed under TACLA #00000 (demo).",
+  },
+  {
+    question: "Do you work on heating or commercial systems?",
+    answer: "No. We only work on home air conditioning.",
+  },
+] as const;
+---
+
+<section id={ANCHORS.faq} aria-labelledby="faq-heading" class="faq">
+  <div class="faq-inner site-width">
+    <header class="faq-head" data-faq-head>
+      <p class="faq-label">FAQ</p>
+      <h2 id="faq-heading" class="faq-title">Questions we hear every week</h2>
+      <a class="faq-pill" href={PHONE.href}>Call {PHONE.display}</a>
+    </header>
+
+    <div class="faq-list">
+      {
+        faq.map((item) => (
+          <details class="faq-item">
+            <summary class="faq-summary">
+              <h3 class="faq-question">{item.question}</h3>
+              <svg class="faq-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                <path class="faq-icon-bar" d="M4 12h16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+                <path class="faq-icon-bar faq-icon-minus" d="M12 4v16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+              </svg>
+            </summary>
+            <p class="faq-answer">{item.answer}</p>
+          </details>
+        ))
+      }
+    </div>
+  </div>
+</section>
+
+<style>
+  /* One viewport at minimum, content top-aligned against the section padding so the extra height
+   * falls after the last question instead of leaving the block stranded mid-section. */
+  .faq {
+    width: 100%;
+    box-sizing: content-box;
+    min-height: 100svh;
+    padding-block: var(--space-band);
+  }
+
+  .faq-head {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-md);
+    margin-block-end: var(--space-2xl);
+  }
+
+  .faq-label {
+    margin: 0;
+    font-family: var(--font-mono);
+    font-size: var(--text-small);
+    font-weight: var(--font-weight-medium);
+    line-height: var(--leading-heading);
+    color: var(--color-ink-muted);
+  }
+
+  .faq-title {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: var(--text-h2);
+    font-weight: var(--font-weight-light);
+    line-height: var(--leading-heading);
+    color: var(--color-ink);
+  }
+
+  .faq-pill {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: calc(var(--space-xl) + var(--space-2xs));
+    padding: var(--space-sm) var(--space-xl);
+    border-radius: var(--radius-pill);
+    background: var(--color-brand-primary);
+    color: var(--color-on-primary);
+    font-family: var(--font-body);
+    font-size: var(--text-body);
+    font-weight: var(--font-weight-medium);
+    line-height: var(--leading-heading);
+    text-decoration: none;
+  }
+
+  .faq-pill:hover {
+    background: var(--color-brand-primary-hover);
+  }
+
+  .faq-pill:focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+
+  .faq-list {
+    border-block-start: 1px solid var(--color-hairline);
+  }
+
+  .faq-item {
+    border-block-end: 1px solid var(--color-hairline);
+    interpolate-size: allow-keywords;
+  }
+
+  .faq-item::details-content {
+    block-size: 0;
+    overflow: clip;
+    opacity: 0;
+    transition:
+      block-size var(--duration-base) var(--ease-out),
+      opacity var(--duration-base) var(--ease-out),
+      content-visibility var(--duration-base) allow-discrete;
+  }
+
+  .faq-item[open]::details-content {
+    block-size: auto;
+    opacity: 1;
+  }
+
+  .faq-summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-lg);
+    min-height: calc(var(--space-xl) + var(--space-2xs));
+    padding-block: var(--space-lg);
+    cursor: pointer;
+    list-style: none;
+  }
+
+  .faq-summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .faq-summary:focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+
+  .faq-question {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: var(--text-h3);
+    font-weight: var(--font-weight-medium);
+    line-height: var(--leading-heading);
+    color: var(--color-ink);
+  }
+
+  .faq-icon {
+    flex-shrink: 0;
+    width: var(--space-lg);
+    height: var(--space-lg);
+    color: var(--color-brand-primary);
+  }
+
+  .faq-icon-minus {
+    transform-origin: center;
+    transition:
+      transform var(--duration-base) var(--ease-out),
+      opacity var(--duration-base) var(--ease-out);
+  }
+
+  .faq-item[open] .faq-icon-minus {
+    opacity: 0;
+    transform: rotate(90deg);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .faq-item::details-content,
+    .faq-icon-minus {
+      transition: none;
+    }
+  }
+
+  .faq-answer {
+    max-width: 100%;
+    margin: 0;
+    padding-block-end: var(--space-lg);
+    font-family: var(--font-body);
+    font-size: var(--text-body);
+    font-weight: var(--font-weight-regular);
+    line-height: var(--leading-body);
+    color: var(--color-ink);
+  }
+
+  @media (max-width: 1023.98px) {
+    /* Below desktop the list ends the band: the viewport floor only added ~170px of empty space
+     * under the last question on phones. */
+    .faq {
+      min-height: 0;
+    }
+  }
+
+  @media (max-width: 767.98px) {
+    .faq-head {
+      align-items: center;
+      text-align: center;
+    }
+  }
+
+  @media (min-width: 768px) {
+    .faq-answer {
+      max-width: 60%;
+      padding-block-end: var(--space-xl);
+    }
+  }
+
+  @media (min-width: 1024px) {
+    .faq-head {
+      display: grid;
+      grid-template-columns: auto 1fr auto;
+      align-items: center;
+      column-gap: var(--space-xl);
+      row-gap: var(--space-md);
+    }
+
+    .faq-summary {
+      padding-block: var(--space-xl);
+    }
+  }
+</style>
+
+<script>
+  import { onPageMotion } from "@studio/motion";
+
+  const head = document.querySelector<HTMLElement>("[data-faq-head]");
+  // Each item gets its own scroll trigger. A list-wide stagger fired once at the list's top, so items
+  // below the fold played their entrance offscreen and popped in on scroll (2026-11-28).
+  const items = document.querySelectorAll<HTMLElement>(".faq-list > .faq-item");
+  onPageMotion((motion) => {
+    if (head) {
+      motion.reveal(head, { duration: "duration.slow", ease: "ease.out", distance: "space.nudge" });
+    }
+    for (const item of items) {
+      motion.reveal(item, { duration: "duration.slow", ease: "ease.out", distance: "space.nudge" });
+    }
+  });
+</script>

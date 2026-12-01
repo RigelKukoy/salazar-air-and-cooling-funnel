@@ -1,6 +1,6 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "salazar-air-and-cooling-home",
+  "name": "salazar-hvac",
   "main": "@astrojs/cloudflare/entrypoints/server",
   "compatibility_date": "2026-11-27",
   "compatibility_flags": ["nodejs_compat"],

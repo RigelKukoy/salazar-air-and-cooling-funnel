@@ -1,6 +1,6 @@
 # Salazar Air & Cooling — Conversion Funnel & AI Dispatch Automation
 
-> **Live Demo:** [salazar-air-and-cooling-home.studio-site-salazar-air-and-cooling-home.workers.dev](https://salazar-air-and-cooling-home.studio-site-salazar-air-and-cooling-home.workers.dev)
+> **Live Demo:** [salazar-hvac.rigelworks.workers.dev](https://salazar-hvac.rigelworks.workers.dev)
 >
 > A conversion-focused residential HVAC booking funnel wired to **instant Cloudflare edge territory validation**, a **unified 2-hour arrival window calendar**, and an **asynchronous `n8n` AI lead-scoring & dispatch pipeline** (HubSpot + Slack + Resend) — engineered for **100/100/100/100 Desktop PageSpeed** and **zero duplicate leads**.
 

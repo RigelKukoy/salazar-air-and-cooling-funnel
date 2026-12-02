@@ -1,7 +1,7 @@
 # Case Study: Turning Missed HVAC Calls into Prioritized, Zero-Duplicate Dispatch & Sales Opportunities
 
 **Project:** Salazar Air & Cooling — Residential HVAC Conversion Funnel & AI Dispatch System  
-**Live Demo:** [salazar-air-and-cooling-home.studio-site-salazar-air-and-cooling-home.workers.dev](https://salazar-air-and-cooling-home.studio-site-salazar-air-and-cooling-home.workers.dev)  
+**Live Demo:** [salazar-hvac.rigelworks.workers.dev](https://salazar-hvac.rigelworks.workers.dev)  
 **Repository:** [github.com/RigelKukoy/salazar-air-and-cooling-funnel](https://github.com/RigelKukoy/salazar-air-and-cooling-funnel)
 
 ---

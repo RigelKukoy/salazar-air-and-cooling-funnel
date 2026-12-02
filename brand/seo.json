@@ -1,8 +1,9 @@
 {
-  "siteUrl": "https://todo-user.example",
+  "siteUrl": "https://salazar-hvac.rigelworks.workers.dev",
   "locale": "en-US",
   "title": "AC Repair Austin | Flat-Price Repair | Salazar Air & Cooling",
   "description": "Family-run AC repair in South Austin since 2011. NATE-certified techs show you the problem and a flat price before work starts. Book your visit online.",
+  "ogImage": "/brand/og-card.jpg",
   "primaryKeyword": "ac repair austin",
   "aiCrawlers": "allow",
   "business": {

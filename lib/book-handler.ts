@@ -20,6 +20,8 @@ export const MAX_BODY_BYTES = 16 * 1024;
 
 export interface BookDeps {
   webhookUrl: string | undefined;
+  /** Optional secondary webhook for the 3-min unbooked form-lead recovery workflow. */
+  recoveryWebhookUrl?: string | undefined;
   secret: string | undefined;
   /** Cal.com /book event; the owner handle is configuration, never a literal in this repo. */
   calUrl: string | undefined;
@@ -149,6 +151,25 @@ export async function handleBook(request: Request, deps: BookDeps): Promise<Resp
 
   const booking: BookingRequest = { ...fields, afterHours };
   deps.waitUntil(forward(booking, webhook, secret, deps));
+
+  const recoveryWebhook = usableWebhook(deps.recoveryWebhookUrl);
+  if (recoveryWebhook !== null) {
+    deps.waitUntil(
+      forward(
+        {
+          ...booking,
+          name: fields.name,
+          email: fields.email,
+          phone: fields.phone,
+          service: fields.service,
+          zip: fields.zip,
+        },
+        recoveryWebhook,
+        secret,
+        deps,
+      ),
+    );
+  }
 
   return reply(200, {
     status: "ok",

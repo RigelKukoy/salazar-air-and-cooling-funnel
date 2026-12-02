@@ -55,6 +55,39 @@ flowchart LR
 
 ---
 
+## Missed-Call & After-Hours AI Voice Receptionist ("Sal")
+
+Extending the same backend into a 24/7 bilingual (English / Spanish) phone receptionist powered by **Vapi + Deepgram Flux + n8n + Cal.com + HubSpot + Resend + Slack**:
+
+```mermaid
+flowchart LR
+  A["Inbound Call (24/7)"] --> B["Vapi Voice Agent ('Sal')"]
+  B -->|"Mid-call tool: book_appointment"| C["n8n: Vapi-tools -> Cal.com 2-Hr Slot"]
+  B -->|"Safety hazard"| D["Thermostat & Breaker OFF -> handoff_to_human"]
+  B -->|"end-of-call-report"| E["n8n: Voice-call-summary"]
+  E --> F["callSid Dedup + Ledger Join + Level 2 Email Cleanup"]
+  F --> G["Confidence-Gated Post-Call Booking (>= 0.8)"]
+  G --> H["HubSpot Contact + Linked Ticket"]
+  G --> I["Slack #leads (Booked Only)"]
+  G --> J["Resend Branded Email (Booked vs. Recovery Link)"]
+  K["Cal.com BOOKING_CREATED"] --> L["n8n: Cal-Booking-Confirmed -> Email + Slack + HubSpot"]
+```
+
+![n8n Voice Call Summary Workflow](docs/voice-call-summary-workflow.png)
+
+- **Voice Call Summary (sanitized):** [`n8n/voice-call-summary.sanitized.json`](n8n/voice-call-summary.sanitized.json)
+- **Vapi Mid-Call Tools (sanitized):** [`n8n/vapi-tools.sanitized.json`](n8n/vapi-tools.sanitized.json)
+- **Web Form 3-Min Churn Recovery (sanitized):** [`n8n/web-form-booking-recovery.sanitized.json`](n8n/web-form-booking-recovery.sanitized.json)
+- **Cal.com Closed-Loop Confirmation (sanitized):** [`n8n/cal-booking-confirmed.sanitized.json`](n8n/cal-booking-confirmed.sanitized.json)
+
+### Key Engineering Highlights
+- **3 Live Tools + Guardrails:** `book_appointment` (ZIP + future-date + 2-hr notice validation), `capture_details` (fallback), and `handoff_to_human` (strict affirmative-hazard rule: burning smell, sparks, gas odor, flooding).
+- **Confidence-Gated Post-Call Fallback:** If live booking fails but the transcript shows a clear requested slot (`booking_confidence >= 0.8`), `Voice-call-summary` automatically books the slot post-call.
+- **Level 2 Post-Call Email Cleanup:** Extracts and cleans spoken email artifacts from the full transcript before writing to HubSpot or Resend.
+- **Closed-Loop Recovery:** Unbooked callers and web-form leads (after a 3-minute churn-catch wait) receive a branded recovery email with a 1-click Cal.com link; booked leads receive a clean confirmation email with no booking link.
+
+---
+
 ## Branded Transactional Confirmation Email (Resend)
 
 Tailored dynamically across all 3 lead tiers (`urgent` / `hot` / `warm`) plus a `holding` fallback, styled with Salazar's exact design tokens (`#00669d` anchored brand header, `#fcf6ed` warm paper CTA & footer bands, `#d6cdbf` hairline frame) for crisp rendering in Gmail light mode:

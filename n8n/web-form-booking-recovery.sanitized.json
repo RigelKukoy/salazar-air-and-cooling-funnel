@@ -1,0 +1,306 @@
+{
+  "name": "Web-Form-Booking-Recovery",
+  "nodes": [
+    {
+      "id": "ffcea0cd-85b5-4a82-bdc6-496e757575cc",
+      "name": "Note - Intake & Wait",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -60,
+        -140
+      ],
+      "parameters": {
+        "content": "## 1. Form Lead Intake & 3-Min Churn Wait\nReceives web form submission, responds 200 immediately, then waits 3 minutes (editable to 5 min) so leads who book on Cal.com right away aren't spammed with a booking link.",
+        "width": 740,
+        "height": 340,
+        "color": 5
+      }
+    },
+    {
+      "id": "850ee576-adcb-41fd-a4af-7c1825034fd9",
+      "name": "Note - Check & Email",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        720,
+        -220
+      ],
+      "parameters": {
+        "content": "## 2. Check Cal.com & Send Right Email\nChecks if an upcoming Cal.com booking exists for this email:\n- **Booked:** Sends confirmation email (NO booking link).\n- **Not Booked (Churned):** Sends recovery email WITH Cal.com 2-hr window link.",
+        "width": 1060,
+        "height": 500,
+        "color": 4
+      }
+    },
+    {
+      "id": "2bcb8f76-8288-4467-a60e-c5fce0207a45",
+      "name": "Form Lead Webhook",
+      "webhookId": "form-lead-recovery",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "form-lead-recovery",
+        "responseMode": "responseNode",
+        "options": {}
+      }
+    },
+    {
+      "id": "160cf577-5599-4c38-95f4-8fe358959f5b",
+      "name": "Ack Form Webhook",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        220,
+        0
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ received: true }) }}",
+        "options": {}
+      }
+    },
+    {
+      "id": "c61b6434-5bea-4c9c-8df9-ec2cd0217f62",
+      "name": "Wait 3 Minutes",
+      "webhookId": "79f630d4-8525-403a-9c04-0752035a27b6",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        440,
+        0
+      ],
+      "parameters": {
+        "resume": "timeInterval",
+        "amount": 3,
+        "unit": "minutes"
+      }
+    },
+    {
+      "id": "9900bcfe-faaa-49e1-8bf6-c77662549ff9",
+      "name": "Check Cal.com Booking",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "onError": "continueRegularOutput",
+      "position": [
+        780,
+        0
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "={{ ($env.CAL_API_BASE || 'https://api.cal.com/v2') + '/bookings' }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "calApi",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "attendeeEmail",
+              "value": "={{ $('Form Lead Webhook').first().json.body.email }}"
+            },
+            {
+              "name": "status",
+              "value": "upcoming"
+            }
+          ]
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "cal-api-version",
+              "value": "2026-02-25"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 10000
+        }
+      },
+      "credentials": {
+        "calApi": {
+          "id": "<REDACTED_CALAPI_ID>",
+          "name": "Cal account"
+        }
+      }
+    },
+    {
+      "id": "9de09f64-5c10-432d-b7af-251304a3b996",
+      "name": "Did Lead Book?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1020,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "c1",
+              "leftValue": "={{ Array.isArray($json.data) ? $json.data.length : 0 }}",
+              "rightValue": 0,
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "5a1ce68c-cfb2-4a8b-9dad-790e00ad6fdd",
+      "name": "Build Booked Email (No Link)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1280,
+        -100
+      ],
+      "parameters": {
+        "jsCode": "const esc = (str) => String(str ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\"/g, '&quot;');\nconst fmtDate = (iso) => {\n  if (!iso) return 'your scheduled 2-hour window';\n  const d = new Date(iso);\n  if (isNaN(d.getTime())) return esc(iso);\n  return d.toLocaleString('en-US', { timeZone: 'America/Chicago', weekday: 'long', month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit' }) + ' CT';\n};\nconst buildBrandedHtml = ({ badge, badgeBg, badgeBorder, badgeColor, headline, intro, ctaHtml, steps }) => {\n  const stepsHtml = steps.map((st, idx) => {\n    const border = idx < steps.length - 1 ? 'border-bottom:1px solid #d6cdbf;' : '';\n    const num = String(idx + 1).padStart(2, '0');\n    return `<tr><td width=\"34\" valign=\"top\" style=\"width:34px;${border}padding:14px 0;font-family:ui-monospace,Consolas,monospace;font-size:10px;line-height:1.9;letter-spacing:0.06em;color:#00669d;\">${num}</td><td valign=\"top\" style=\"${border}padding:14px 0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;font-size:13.5px;line-height:1.6;font-weight:400;color:#4d4740;\">${st}</td></tr>`;\n  }).join('');\n  return `<!DOCTYPE html>\n<html lang=\"en\">\n<head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><meta name=\"color-scheme\" content=\"light\"></head>\n<body style=\"margin:0;padding:0;background:#ffffff;\">\n<table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" style=\"width:100%;background:#ffffff;border-collapse:collapse;\">\n  <tr><td align=\"center\" style=\"background:#ffffff;padding:28px 16px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;\">\n    <table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" style=\"width:100%;max-width:600px;border-collapse:separate;border-spacing:0;background:#ffffff;border:1px solid #d6cdbf;border-radius:10px;overflow:hidden;\">\n      <tr><td bgcolor=\"#00669d\" style=\"background:#00669d;padding:20px 32px;\"><div style=\"font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;font-size:17px;line-height:1.3;font-weight:500;color:#ffffff;letter-spacing:-0.01em;\">Salazar Air &amp; Cooling</div><div style=\"font-family:ui-monospace,Consolas,monospace;font-size:10.5px;line-height:1.4;color:#d7edf9;letter-spacing:0.06em;padding-top:6px;\">South Austin &middot; Family-run since 2011</div></td></tr>\n      <tr><td style=\"background:#ffffff;padding:34px 32px 30px;\"><table role=\"presentation\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" style=\"border-collapse:separate;\"><tr><td style=\"background:${badgeBg};border:1px solid ${badgeBorder};border-radius:8px;padding:5px 10px;font-family:ui-monospace,Consolas,monospace;font-size:9.5px;line-height:1.3;letter-spacing:0.1em;color:${badgeColor};\">${badge}</td></tr></table>\n        <h1 style=\"margin:20px 0 14px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;font-size:26px;line-height:1.25;font-weight:300;color:#12100e;letter-spacing:-0.015em;\">${headline}</h1>\n        <p style=\"margin:0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;font-size:15px;line-height:1.7;font-weight:400;color:#4d4740;\">${intro}</p>${ctaHtml || ''}</td></tr>\n      <tr><td style=\"background:#ffffff;padding:32px 32px 30px;\"><div style=\"font-family:ui-monospace,Consolas,monospace;font-size:10px;line-height:1.3;letter-spacing:0.14em;color:#4d4740;padding-bottom:16px;\">WHAT TO EXPECT</div><table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" style=\"width:100%;border-collapse:collapse;\">${stepsHtml}</table></td></tr>\n      <tr><td bgcolor=\"#fcf6ed\" style=\"background:#fcf6ed;border-top:1px solid #d6cdbf;padding:26px 32px 28px;\"><div style=\"font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;font-size:13px;line-height:1.4;font-weight:500;color:#12100e;padding-bottom:8px;\">Need to talk to someone?</div><div style=\"font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;font-size:12px;line-height:1.7;font-weight:400;color:#4d4740;\">Call <a href=\"tel:+15125550148\" style=\"font-family:ui-monospace,Consolas,monospace;font-size:12px;color:#00669d;text-decoration:none;\">(512) 555-0148</a> &middot; Mon&ndash;Sat 7 AM&ndash;7 PM &middot; Emergency line 24/7</div><div style=\"font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;font-size:11.5px;line-height:1.7;font-weight:400;color:#4d4740;padding-top:12px;\">Salazar Air &amp; Cooling &middot; 2417 Ferndale Ln, Suite B, Austin, TX 78745</div><div style=\"font-family:ui-monospace,Consolas,monospace;font-size:10.5px;line-height:1.7;color:#4d4740;letter-spacing:0.02em;padding-top:10px;\">Service area: South Austin ZIPs 78704, 78744, 78745, 78748, 78749 &middot; TACLA #00000 (demo)</div></td></tr>\n    </table>\n  </td></tr>\n</table>\n</body>\n</html>`;\n};\nconst lead = $('Form Lead Webhook').first().json.body || {};\nconst booking = ($('Check Cal.com Booking').first().json.data || [])[0] || {};\nconst name = esc(lead.name || 'there');\nconst when = fmtDate(booking.start);\nconst html = buildBrandedHtml({\n  badge: 'APPOINTMENT CONFIRMED', badgeBg: '#e6f4ea', badgeBorder: '#1e7e34', badgeColor: '#1e7e34',\n  headline: `You're all set, ${name} \u2014 your window is confirmed.`,\n  intro: `Your appointment with Salazar Air &amp; Cooling is scheduled for <strong>${when}</strong>. No further action is needed.`,\n  ctaHtml: '',\n  steps: ['Our technician will arrive within your confirmed 2-hour window.', 'You will receive a courtesy call or text when your tech is on the way.', 'Need to reschedule? Call us anytime at (512) 555-0148.']\n});\nreturn [{ json: { to: lead.email, subject: 'Your appointment is confirmed \u2014 Salazar Air & Cooling', html } }];"
+      }
+    },
+    {
+      "id": "8401444f-aabd-4730-ac6d-a520eb5495d7",
+      "name": "Build Recovery Email (With Link)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1280,
+        100
+      ],
+      "parameters": {
+        "jsCode": "const esc = (str) => String(str ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\"/g, '&quot;');\nconst fmtDate = (iso) => {\n  if (!iso) return 'your scheduled 2-hour window';\n  const d = new Date(iso);\n  if (isNaN(d.getTime())) return esc(iso);\n  return d.toLocaleString('en-US', { timeZone: 'America/Chicago', weekday: 'long', month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit' }) + ' CT';\n};\nconst buildBrandedHtml = ({ badge, badgeBg, badgeBorder, badgeColor, headline, intro, ctaHtml, steps }) => {\n  const stepsHtml = steps.map((st, idx) => {\n    const border = idx < steps.length - 1 ? 'border-bottom:1px solid #d6cdbf;' : '';\n    const num = String(idx + 1).padStart(2, '0');\n    return `<tr><td width=\"34\" valign=\"top\" style=\"width:34px;${border}padding:14px 0;font-family:ui-monospace,Consolas,monospace;font-size:10px;line-height:1.9;letter-spacing:0.06em;color:#00669d;\">${num}</td><td valign=\"top\" style=\"${border}padding:14px 0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;font-size:13.5px;line-height:1.6;font-weight:400;color:#4d4740;\">${st}</td></tr>`;\n  }).join('');\n  return `<!DOCTYPE html>\n<html lang=\"en\">\n<head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><meta name=\"color-scheme\" content=\"light\"></head>\n<body style=\"margin:0;padding:0;background:#ffffff;\">\n<table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" style=\"width:100%;background:#ffffff;border-collapse:collapse;\">\n  <tr><td align=\"center\" style=\"background:#ffffff;padding:28px 16px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;\">\n    <table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" style=\"width:100%;max-width:600px;border-collapse:separate;border-spacing:0;background:#ffffff;border:1px solid #d6cdbf;border-radius:10px;overflow:hidden;\">\n      <tr><td bgcolor=\"#00669d\" style=\"background:#00669d;padding:20px 32px;\"><div style=\"font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;font-size:17px;line-height:1.3;font-weight:500;color:#ffffff;letter-spacing:-0.01em;\">Salazar Air &amp; Cooling</div><div style=\"font-family:ui-monospace,Consolas,monospace;font-size:10.5px;line-height:1.4;color:#d7edf9;letter-spacing:0.06em;padding-top:6px;\">South Austin &middot; Family-run since 2011</div></td></tr>\n      <tr><td style=\"background:#ffffff;padding:34px 32px 30px;\"><table role=\"presentation\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" style=\"border-collapse:separate;\"><tr><td style=\"background:${badgeBg};border:1px solid ${badgeBorder};border-radius:8px;padding:5px 10px;font-family:ui-monospace,Consolas,monospace;font-size:9.5px;line-height:1.3;letter-spacing:0.1em;color:${badgeColor};\">${badge}</td></tr></table>\n        <h1 style=\"margin:20px 0 14px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;font-size:26px;line-height:1.25;font-weight:300;color:#12100e;letter-spacing:-0.015em;\">${headline}</h1>\n        <p style=\"margin:0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;font-size:15px;line-height:1.7;font-weight:400;color:#4d4740;\">${intro}</p>${ctaHtml || ''}</td></tr>\n      <tr><td style=\"background:#ffffff;padding:32px 32px 30px;\"><div style=\"font-family:ui-monospace,Consolas,monospace;font-size:10px;line-height:1.3;letter-spacing:0.14em;color:#4d4740;padding-bottom:16px;\">WHAT TO EXPECT</div><table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" style=\"width:100%;border-collapse:collapse;\">${stepsHtml}</table></td></tr>\n      <tr><td bgcolor=\"#fcf6ed\" style=\"background:#fcf6ed;border-top:1px solid #d6cdbf;padding:26px 32px 28px;\"><div style=\"font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;font-size:13px;line-height:1.4;font-weight:500;color:#12100e;padding-bottom:8px;\">Need to talk to someone?</div><div style=\"font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;font-size:12px;line-height:1.7;font-weight:400;color:#4d4740;\">Call <a href=\"tel:+15125550148\" style=\"font-family:ui-monospace,Consolas,monospace;font-size:12px;color:#00669d;text-decoration:none;\">(512) 555-0148</a> &middot; Mon&ndash;Sat 7 AM&ndash;7 PM &middot; Emergency line 24/7</div><div style=\"font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;font-size:11.5px;line-height:1.7;font-weight:400;color:#4d4740;padding-top:12px;\">Salazar Air &amp; Cooling &middot; 2417 Ferndale Ln, Suite B, Austin, TX 78745</div><div style=\"font-family:ui-monospace,Consolas,monospace;font-size:10.5px;line-height:1.7;color:#4d4740;letter-spacing:0.02em;padding-top:10px;\">Service area: South Austin ZIPs 78704, 78744, 78745, 78748, 78749 &middot; TACLA #00000 (demo)</div></td></tr>\n    </table>\n  </td></tr>\n</table>\n</body>\n</html>`;\n};\nconst lead = $('Form Lead Webhook').first().json.body || {};\nconst name = esc(lead.name || 'there');\nconst calUrl = 'https://cal.com/rigel-cabaya-56hsmn/book';\nconst ctaHtml = `<div style=\"padding-top:20px;\"><a href=\"${calUrl}\" style=\"display:inline-block;background:#00669d;color:#ffffff;text-decoration:none;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;font-size:14px;font-weight:500;padding:11px 20px;border-radius:8px;\">Pick a 2-hour window online</a></div>`;\nconst html = buildBrandedHtml({\n  badge: 'FINISH BOOKING', badgeBg: '#fcf6ed', badgeBorder: '#d6cdbf', badgeColor: '#4d4740',\n  headline: `Hi ${name} \u2014 pick your 2-hour arrival window.`,\n  intro: 'We received your service request, and it looks like you haven\\'t chosen an arrival window yet. Pick the 2-hour slot that works best for you below.',\n  ctaHtml,\n  steps: ['Choose a Mon&ndash;Sat 2-hour arrival window online in under 30 seconds.', 'We\\'ll send an instant confirmation once your slot is locked in.', 'Prefer to book by phone? Call (512) 555-0148 anytime.']\n});\nreturn [{ json: { to: lead.email, subject: 'Finish booking your 2-hour window \u2014 Salazar Air & Cooling', html } }];"
+      }
+    },
+    {
+      "id": "08c87ca0-a2ae-4856-91ab-bda0c55f08f5",
+      "name": "Resend Send Email",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1540,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.resend.com/emails",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "resendApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ from: 'Salazar Air & Cooling <onboarding@resend.dev>', to: [$json.to], subject: $json.subject, html: $json.html }) }}",
+        "options": {}
+      },
+      "credentials": {
+        "resendApi": {
+          "id": "<REDACTED_RESENDAPI_ID>",
+          "name": "Resend account"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Form Lead Webhook": {
+      "main": [
+        [
+          {
+            "node": "Ack Form Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ack Form Webhook": {
+      "main": [
+        [
+          {
+            "node": "Wait 3 Minutes",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait 3 Minutes": {
+      "main": [
+        [
+          {
+            "node": "Check Cal.com Booking",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Cal.com Booking": {
+      "main": [
+        [
+          {
+            "node": "Did Lead Book?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Did Lead Book?": {
+      "main": [
+        [
+          {
+            "node": "Build Booked Email (No Link)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Build Recovery Email (With Link)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Booked Email (No Link)": {
+      "main": [
+        [
+          {
+            "node": "Resend Send Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Recovery Email (With Link)": {
+      "main": [
+        [
+          {
+            "node": "Resend Send Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

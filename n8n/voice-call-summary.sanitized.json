@@ -1,0 +1,2259 @@
+{
+  "name": "Voice-call-summary",
+  "nodes": [
+    {
+      "id": "a1000001-0000-4000-8000-000000000001",
+      "name": "Webhook",
+      "webhookId": "92bb49e8-daf6-4682-8cdb-25a34d55d7d4",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.2,
+      "alwaysOutputData": true,
+      "position": [
+        -1616,
+        -144
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "voice-call-summary",
+        "responseMode": "responseNode",
+        "options": {}
+      }
+    },
+    {
+      "id": "a1000001-0000-4000-8000-000000000002",
+      "name": "gate_ok",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "alwaysOutputData": false,
+      "position": [
+        -1184,
+        -128
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "g1",
+              "leftValue": "={{ $json.headers['x-booking-secret'] }}",
+              "rightValue": "={{ $env.VOICE_SUMMARY_SECRET }}",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            },
+            {
+              "id": "g2",
+              "leftValue": "={{ $json.headers['x-booking-secret'] }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      }
+    },
+    {
+      "id": "a1000001-0000-4000-8000-000000000003",
+      "name": "gate_rejected",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        -944,
+        64
+      ],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "r1",
+              "name": "rejected",
+              "value": "secret",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "a1000001-0000-4000-8000-000000000004",
+      "name": "Parse Webhook",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "alwaysOutputData": true,
+      "position": [
+        -512,
+        -224
+      ],
+      "parameters": {
+        "jsCode": "const body = $input.first().json.body ?? {};\nconst message = body.message ?? {};\nconst type = message?.type ?? null;\nconst callId = message?.call?.id ?? null;\nconst callSid = message?.call?.transport?.callSid ?? null;\nconst valid = type === 'end-of-call-report' && Boolean(callId);\nreturn [{ json: { message, type, callId, callSid, valid, needs_get_call: valid && !callSid } }];"
+      }
+    },
+    {
+      "id": "a1000001-0000-4000-8000-000000000005",
+      "name": "missing_callSid",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "alwaysOutputData": false,
+      "position": [
+        -256,
+        -240
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "m1",
+              "leftValue": "={{ $json.needs_get_call }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      }
+    },
+    {
+      "id": "a1000001-0000-4000-8000-000000000006",
+      "name": "Vapi Get Call",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "alwaysOutputData": true,
+      "onError": "continueErrorOutput",
+      "position": [
+        -16,
+        -400
+      ],
+      "parameters": {
+        "url": "={{ 'https://api.vapi.ai/call/' + $json.callId }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 10000
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "<REDACTED_HTTPHEADERAUTH_ID>",
+          "name": "Vapi Header Auth"
+        }
+      }
+    },
+    {
+      "id": "a1000001-0000-4000-8000-000000000007",
+      "name": "Normalize",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "alwaysOutputData": true,
+      "position": [
+        224,
+        -240
+      ],
+      "parameters": {
+        "jsCode": "const parsed = $('Parse Webhook').first().json;\nconst message = parsed.message ?? {};\nlet getCall = null;\ntry {\n  if ($('Vapi Get Call').isExecuted) {\n    const gc = $('Vapi Get Call').first().json ?? {};\n    if (gc && gc.transport && gc.transport.callSid) getCall = gc;\n  }\n} catch (e) {}\n\n// Drop rules (each reason assigned exactly once)\nif (parsed.type !== 'end-of-call-report' || !parsed.callId) {\n  return [{ json: { drop: 'invalid' } }];\n}\nconst callSid = parsed.callSid ?? (getCall ? getCall.transport.callSid : null);\nif (!callSid) {\n  return [{ json: { drop: 'no_callsid' } }];\n}\n\n// E.164 phone validation: non-E.164 -> null (never bare 10-digit)\nconst E164_RE = /^\\+[1-9]\\d{7,14}$/;\nconst rawPhone = message.customer?.number ?? null;\nconst phone = (typeof rawPhone === 'string' && E164_RE.test(rawPhone)) ? rawPhone : null;\n\nconst out = {\n  event: 'call_summary_v1',\n  callId: message.call.id,\n  callSid,\n  ended_reason: message.endedReason ?? null,\n  started_at: message.call?.startedAt ?? getCall?.startedAt ?? null,\n  ended_at: message.call?.endedAt ?? getCall?.endedAt ?? null,\n  duration_s: message.call?.durationSeconds ?? getCall?.durationSeconds ?? null,\n  transcript: message.artifact?.transcript ?? '',\n  situation_summary: message.analysis?.summary ?? '',\n  language: message.analysis?.language ?? message.artifact?.structuredOutputs?.language ?? 'en',\n  contact: {\n    name: message.customer?.name ?? message.artifact?.structuredOutputs?.name ?? null,\n    phone,\n    email: message.artifact?.structuredOutputs?.email ?? null,\n    zip: null,\n    service: null\n  },\n  transcript_url: message.artifact?.recordingUrl ?? null,\n  analysis: {},\n  outcome: { booked: false, captured: false, handoff: false, tool_calls: [] }\n};\nreturn [{ json: out }];"
+      }
+    },
+    {
+      "id": "a1000001-0000-4000-8000-000000000008",
+      "name": "no_drop",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "alwaysOutputData": false,
+      "position": [
+        464,
+        -240
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "d1",
+              "leftValue": "={{ $json.drop }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "empty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      }
+    },
+    {
+      "id": "a1000001-0000-4000-8000-000000000009",
+      "name": "dropped",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        704,
+        -80
+      ],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "d2",
+              "name": "reason",
+              "value": "={{ $json.drop }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "a1000001-0000-4000-8000-000000000010",
+      "name": "Ledger Get",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "alwaysOutputData": true,
+      "position": [
+        704,
+        -400
+      ],
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "DBJu0LpGfm8TKhuR"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "callSid",
+              "keyValue": "={{ $('Normalize').first().json.callSid }}"
+            },
+            {
+              "keyName": "created_at",
+              "condition": "gt",
+              "keyValue": "={{ $now.minus({ hours: 24 }).toISO() }}"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "a1000001-0000-4000-8000-000000000011",
+      "name": "Join Outcome",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "alwaysOutputData": true,
+      "position": [
+        944,
+        -400
+      ],
+      "parameters": {
+        "jsCode": "const payload = $('Normalize').first().json;\nconst rows = $input.all().map(i => i.json).filter(r => r && r.toolName);\nrows.sort((a, b) => String(a.created_at ?? '').localeCompare(String(b.created_at ?? '')));\n\nconst toolCalls = rows.map(r => { let args = {}; try { args = JSON.parse(r.args_json ?? '{}'); } catch (e) {} return { name: r.toolName, args, result: r.result }; });\n\nconst booked = toolCalls.some(t => t.name === 'book_appointment' && String(t.result ?? '').startsWith('booked:'));\nconst captured = toolCalls.some(t => t.name === 'capture_details');\nconst handoff = toolCalls.some(t => t.name === 'handoff_to_human');\n\n// Rule 3 precedence\nlet outcome = { booked, captured, handoff, tool_calls: toolCalls };\nif (handoff) { outcome.booked = false; outcome.captured = false; }\nelse if (booked && captured) { outcome.booked = false; }\n\n// Backfill contact fields from tool args when Normalize left them null/default\nconst contact = { ...(payload.contact ?? {}) };\nfor (const t of toolCalls) {\n  const a = t.args ?? {};\n  if (!contact.name && a.name) contact.name = a.name;\n  if (!contact.zip && a.zip) contact.zip = a.zip;\n  if (!contact.service && a.service) contact.service = a.service;\n  if (!contact.email && a.email) contact.email = a.email;\n}\nlet language = payload.language ?? 'en';\nif (language === 'en') { for (const t of toolCalls) { if (t.args && t.args.language) { language = t.args.language; break; } } }\n\nconst briefFromHandoff = toolCalls.find(t => t.name === 'handoff_to_human');\nreturn [{ json: {\n  ...payload,\n  language,\n  contact,\n  outcome,\n  handoff_summary: briefFromHandoff ? (briefFromHandoff.args.situation_summary ?? '') : null\n} }];"
+      }
+    },
+    {
+      "id": "a1000001-0000-4000-8000-000000000012",
+      "name": "Dedup Get",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "alwaysOutputData": true,
+      "position": [
+        1184,
+        -400
+      ],
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "cb9M7OzfI3bqKnke"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "callSid",
+              "keyValue": "={{ $('Normalize').first().json.callSid }}"
+            },
+            {
+              "keyName": "created_at",
+              "condition": "gt",
+              "keyValue": "={{ $now.minus({ hours: 24 }).toISO() }}"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "a1000001-0000-4000-8000-000000000013",
+      "name": "Route Dedup",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "alwaysOutputData": false,
+      "position": [
+        1424,
+        -400
+      ],
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "s1",
+                    "leftValue": "={{ $json }}",
+                    "rightValue": "",
+                    "operator": {
+                      "type": "object",
+                      "operation": "empty",
+                      "singleValue": true
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "absent"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "s2",
+                    "leftValue": "={{ $json.status }}",
+                    "rightValue": "done",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "done_stop"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "s3",
+                    "leftValue": "={{ $json.status }}",
+                    "rightValue": "pending",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "pending"
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "none"
+        }
+      }
+    },
+    {
+      "id": "a1000001-0000-4000-8000-000000000014",
+      "name": "Insert Dedup Row",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "alwaysOutputData": true,
+      "position": [
+        1680,
+        -560
+      ],
+      "parameters": {
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "cb9M7OzfI3bqKnke"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "callSid": "={{ $('Normalize').first().json.callSid }}",
+            "callId": "={{ $('Normalize').first().json.callId }}",
+            "outcome_booked": "={{ $('Join Outcome').first().json.outcome.booked }}",
+            "status": "pending",
+            "ack_slack": false,
+            "ack_hubspot": false,
+            "ack_resend": false,
+            "retry_count": 0,
+            "created_at": "={{ $now.toISO() }}"
+          },
+          "matchingColumns": [],
+          "schema": []
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "a1000001-0000-4000-8000-000000000015",
+      "name": "Bump Retry Count",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "alwaysOutputData": true,
+      "position": [
+        1680,
+        -256
+      ],
+      "parameters": {
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "cb9M7OzfI3bqKnke"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "callSid",
+              "keyValue": "={{ $json.callSid }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "retry_count": "={{ Number($json.retry_count || 0) + 1 }}"
+          },
+          "schema": [
+            {
+              "id": "retry_count",
+              "displayName": "retry_count",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "a1000001-0000-4000-8000-000000000016",
+      "name": "has_transcript",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "alwaysOutputData": false,
+      "position": [
+        1920,
+        -400
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "t1",
+              "leftValue": "={{ $('Normalize').first().json.transcript.trim() }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      }
+    },
+    {
+      "id": "a1000001-0000-4000-8000-000000000017",
+      "name": "7c-fallback",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "alwaysOutputData": true,
+      "position": [
+        2176,
+        -192
+      ],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "f1",
+              "name": "dispatch_brief",
+              "value": "={{ $('Normalize').first().json.situation_summary }}",
+              "type": "string"
+            },
+            {
+              "id": "f2",
+              "name": "sentiment",
+              "value": "unknown",
+              "type": "string"
+            },
+            {
+              "id": "f3",
+              "name": "language",
+              "value": "={{ $('Join Outcome').first().json.language }}",
+              "type": "string"
+            },
+            {
+              "id": "f4",
+              "name": "cleaned_email",
+              "value": "={{ ($('Join Outcome').first().json.contact.email || '').trim().toLowerCase() }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "a1000001-0000-4000-8000-000000000018",
+      "name": "Summarize Call",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "alwaysOutputData": true,
+      "onError": "continueErrorOutput",
+      "position": [
+        2176,
+        -592
+      ],
+      "parameters": {
+        "promptType": "define",
+        "text": "=You are the dispatch summarizer for Salazar Air & Cooling, an HVAC company in South Austin. Read the call transcript, write a dispatch brief, extract/clean the caller's email, and detect if they clearly requested a specific appointment slot.\n\nTRANSCRIPT:\n{{ $('Normalize').first().json.transcript }}\n\nSITUATION SUMMARY (may be empty):\n{{ $('Normalize').first().json.situation_summary }}\n\nCAPTURED CONTACT NAME (may be empty):\n{{ $('Join Outcome').first().json.contact.name }}\n\nEMAIL CLEANUP RULES:\n- Fix spoken artifacts ('at' -> '@', 'dot' -> '.', 'g mail' -> 'gmail.com', spelled digits -> numbers, remove spaces, lowercase).\n- Return \"\" if no email was given.\n\nBOOKING INTENT RULES:\n- If the caller clearly requested a specific future date (YYYY-MM-DD) and 2-hour window start ('08:00', '10:00', '12:00', '14:00', or '16:00'), extract them and set booking_confidence between 0.0 and 1.0 (use >= 0.8 ONLY when date and window are unambiguous).\n- Otherwise return \"\" for requested_date/requested_window and 0 for booking_confidence.\n\nRespond ONLY with a JSON object with exactly these keys:\n- \"dispatch_brief\": 1-2 sentence plain-language summary (string, required)\n- \"sentiment\": \"positive\", \"neutral\", or \"negative\" (required)\n- \"language\": \"en\" or \"es\" (required)\n- \"cleaned_email\": cleaned lowercase email or \"\" (string, required)\n- \"requested_date\": YYYY-MM-DD or \"\" (string, required)\n- \"requested_window\": \"08:00\"|\"10:00\"|\"12:00\"|\"14:00\"|\"16:00\"|\"\" (string, required)\n- \"booking_confidence\": number 0 to 1 (number, required)",
+        "hasOutputParser": true,
+        "messages": {
+          "messageValues": []
+        },
+        "batching": {}
+      }
+    },
+    {
+      "id": "a1000001-0000-4000-8000-000000000019",
+      "name": "OpenAI Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        2176,
+        -752
+      ],
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "muse-spark-1.3-contributor",
+          "mode": "id"
+        },
+        "responsesApiEnabled": false,
+        "options": {
+          "temperature": 0
+        }
+      },
+      "credentials": {
+        "openAiApi": {
+          "id": "<REDACTED_OPENAIAPI_ID>",
+          "name": "OpenAI account"
+        }
+      }
+    },
+    {
+      "id": "a1000001-0000-4000-8000-000000000020",
+      "name": "Structured Output Parser",
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        2368,
+        -752
+      ],
+      "parameters": {
+        "schemaType": "manual",
+        "inputSchema": "{\"type\": \"object\", \"properties\": {\"dispatch_brief\": {\"type\": \"string\"}, \"sentiment\": {\"type\": \"string\", \"enum\": [\"positive\", \"neutral\", \"negative\"]}, \"language\": {\"type\": \"string\", \"enum\": [\"en\", \"es\"]}, \"cleaned_email\": {\"type\": \"string\"}, \"requested_date\": {\"type\": \"string\"}, \"requested_window\": {\"type\": \"string\"}, \"booking_confidence\": {\"type\": \"number\"}}, \"required\": [\"dispatch_brief\", \"sentiment\", \"language\", \"cleaned_email\", \"requested_date\", \"requested_window\", \"booking_confidence\"]}"
+      }
+    },
+    {
+      "id": "a1000001-0000-4000-8000-000000000021",
+      "name": "7c-ok",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "alwaysOutputData": true,
+      "position": [
+        2448,
+        -592
+      ],
+      "parameters": {
+        "jsCode": "const parsed = $input.first().json;\nconst output = parsed.output ?? parsed;\nconst fallbackBrief = $('Normalize').first().json.situation_summary;\nconst brief = (typeof output.dispatch_brief === 'string' && output.dispatch_brief.trim()) ? output.dispatch_brief.trim() : fallbackBrief;\nconst sentiment = output.sentiment ? String(output.sentiment) : 'unknown';\nconst langIn = output.language === 'es' ? 'es' : (output.language === 'en' ? 'en' : null);\nconst language = langIn ?? ($('Join Outcome').first().json.language ?? 'en');\nconst rawCleaned = typeof output.cleaned_email === 'string' ? output.cleaned_email.trim().toLowerCase().replace(/\\s+/g, '') : '';\nconst emailRe = /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/;\nconst fallbackEmail = ($('Join Outcome').first().json.contact?.email || '').trim().toLowerCase();\nconst cleaned_email = emailRe.test(rawCleaned) ? rawCleaned : (emailRe.test(fallbackEmail) ? fallbackEmail : '');\nconst requested_date = typeof output.requested_date === 'string' && /^\\d{4}-\\d{2}-\\d{2}$/.test(output.requested_date.trim()) ? output.requested_date.trim() : '';\nconst validWins = ['08:00','10:00','12:00','14:00','16:00'];\nconst requested_window = validWins.includes(String(output.requested_window || '').trim()) ? String(output.requested_window).trim() : '';\nconst booking_confidence = typeof output.booking_confidence === 'number' ? output.booking_confidence : 0;\nreturn [{ json: { dispatch_brief: brief, sentiment, language, cleaned_email, requested_date, requested_window, booking_confidence } }];"
+      }
+    },
+    {
+      "id": "a1000001-0000-4000-8000-000000000022",
+      "name": "ack_slack_false",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "alwaysOutputData": false,
+      "position": [
+        2704,
+        -400
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "a1",
+              "leftValue": "={{ ($('Bump Retry Count').isExecuted ? $('Bump Retry Count').first().json : $('Insert Dedup Row').first().json).ack_slack }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "false",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "booked_only",
+              "leftValue": "={{ $('Join Outcome').first().json.outcome.booked === true || $json.post_call_booked === true }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      }
+    },
+    {
+      "id": "a1000001-0000-4000-8000-000000000023",
+      "name": "Slack Post Leads",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "alwaysOutputData": true,
+      "onError": "continueErrorOutput",
+      "position": [
+        2944,
+        -400
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://slack.com/api/chat.postMessage",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "slackApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ (() => {\n  const j = $('Join Outcome').first().json;\n  const c = j.contact ?? {};\n  const s = $input.first().json ?? {};\n  const name = c.name || 'Customer';\n  const who = (s.cleaned_email || c.email || c.phone || 'no contact').trim();\n  const rawIso = j.outcome?.booked_start || (s.requested_date && s.requested_window ? s.requested_date + 'T' + s.requested_window + ':00-06:00' : '');\n  let when = 'Scheduled 2-hour window';\n  if (rawIso) {\n    const d = new Date(rawIso);\n    if (!isNaN(d.getTime())) when = d.toLocaleString('en-US', { timeZone: 'America/Chicago', weekday: 'long', month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit' }) + ' CT';\n  }\n  return JSON.stringify({\n    channel: '<SLACK_LEADS_CHANNEL_ID>',\n    text: ':white_check_mark: New Confirmed Booking: ' + name + ' (' + who + ') \u2014 ' + when\n  });\n})() }}",
+        "options": {}
+      },
+      "credentials": {
+        "slackApi": {
+          "id": "<REDACTED_SLACKAPI_ID>",
+          "name": "Slack account"
+        }
+      }
+    },
+    {
+      "id": "a1000001-0000-4000-8000-000000000024",
+      "name": "Slack Ok Check",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "alwaysOutputData": false,
+      "position": [
+        3184,
+        -400
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "o1",
+              "leftValue": "={{ $json.ok }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      }
+    },
+    {
+      "id": "a1000001-0000-4000-8000-000000000025",
+      "name": "Set Ack Slack",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "alwaysOutputData": true,
+      "position": [
+        3424,
+        -400
+      ],
+      "parameters": {
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "cb9M7OzfI3bqKnke"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "callSid",
+              "keyValue": "={{ $('Normalize').first().json.callSid }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "ack_slack": true
+          },
+          "schema": [
+            {
+              "id": "ack_slack",
+              "displayName": "ack_slack",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "a1000001-0000-4000-8000-000000000026",
+      "name": "ack_hubspot_false",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "alwaysOutputData": false,
+      "position": [
+        2688,
+        96
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "a2",
+              "leftValue": "={{ ($('Bump Retry Count').isExecuted ? $('Bump Retry Count').first().json : $('Insert Dedup Row').first().json).ack_hubspot }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "false",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      }
+    },
+    {
+      "id": "a1000001-0000-4000-8000-000000000027",
+      "name": "has_phone",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "alwaysOutputData": false,
+      "position": [
+        2928,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "p1",
+              "leftValue": "={{ $('Join Outcome').first().json.contact.phone }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      }
+    },
+    {
+      "id": "a1000001-0000-4000-8000-000000000028",
+      "name": "skipped_no_phone",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "alwaysOutputData": true,
+      "position": [
+        3168,
+        224
+      ],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "k1",
+              "name": "skipped",
+              "value": "no_phone",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "a1000001-0000-4000-8000-000000000029",
+      "name": "HubSpot Contact Upsert",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "alwaysOutputData": true,
+      "onError": "continueErrorOutput",
+      "position": [
+        3168,
+        32
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ (($('7c-ok').isExecuted ? $('7c-ok').first().json.cleaned_email : '') || ($('Join Outcome').first().json.contact?.email || '')).trim() ? 'https://api.hubapi.com/crm/v3/objects/contacts/batch/upsert' : 'https://api.hubapi.com/crm/v3/objects/contacts' }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "hubspotAppToken",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ (() => {\n  const j = $('Join Outcome').first().json;\n  const c = j.contact ?? {};\n  const s = $('7c-ok').isExecuted ? $('7c-ok').first().json : ($('7c-fallback').isExecuted ? $('7c-fallback').first().json : {});\n  const email = ((s.cleaned_email || c.email) || '').trim();\n  const parts = (c.name || '').trim().split(/\\s+/);\n  const firstname = parts[0] || '';\n  const lastname = parts.slice(1).join(' ') || '';\n  const issue = (s.dispatch_brief || j.situation_summary || '').trim();\n  const props = {\n    ...(c.phone ? { phone: String(c.phone) } : {}),\n    ...(firstname ? { firstname } : {}),\n    ...(lastname ? { lastname } : {}),\n    ...(c.zip ? { zip: String(c.zip) } : {}),\n    ...(email ? { email } : {}),\n    ...(c.service ? { service: String(c.service) } : {}),\n    ...(issue ? { issue } : {}),\n    ...(c.unit_age ? { unit_age: String(c.unit_age) } : {}),\n    safety_flag: j.outcome?.handoff === true,\n    ai_lead: true,\n    submitted_at: new Date().toISOString()\n  };\n  if (email) {\n    return JSON.stringify({ inputs: [{ id: email, idProperty: 'email', properties: props }] });\n  }\n  return JSON.stringify({ properties: props });\n})() }}",
+        "options": {}
+      },
+      "credentials": {
+        "hubspotAppToken": {
+          "id": "<REDACTED_HUBSPOTAPPTOKEN_ID>",
+          "name": "HubSpot Service Key account"
+        }
+      }
+    },
+    {
+      "id": "a1000001-0000-4000-8000-000000000030",
+      "name": "HubSpot Summary Ticket",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "alwaysOutputData": true,
+      "onError": "continueErrorOutput",
+      "position": [
+        3408,
+        16
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.hubapi.com/crm/v3/objects/tickets",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "hubspotAppToken",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ (() => {\n  const j = $('Join Outcome').first().json;\n  const s = $('7c-ok').isExecuted ? $('7c-ok').first().json : ($('7c-fallback').isExecuted ? $('7c-fallback').first().json : {});\n  const brief = s.dispatch_brief ?? j.situation_summary ?? '';\n  const o = j.outcome ?? {};\n  const outcomeText = o.handoff ? 'HANDOFF' : (o.booked ? 'BOOKED' : (o.captured ? 'CALLBACK CAPTURED' : 'INFORMATIONAL'));\n  const service = j.contact?.service ?? 'Unknown service';\n  const durSec = typeof j.duration_s === 'number' ? Math.floor(j.duration_s) : null;\n  const duration = durSec != null ? Math.floor(durSec / 60) + 'm' + (durSec % 60) + 's' : 'unknown';\n  const hs = $('HubSpot Contact Upsert').first().json ?? {};\n  const cid = hs.results?.[0]?.id ?? hs.id ?? null;\n  const body = {\n    properties: {\n      subject: service + ' | ' + outcomeText,\n      content: 'Outcome: ' + outcomeText + '\\nBrief: ' + brief + '\\nDuration: ' + duration + '\\nTranscript: ' + (j.transcript_url ?? 'n/a'),\n      hs_pipeline: '0',\n      hs_pipeline_stage: '1'\n    }\n  };\n  if (cid) {\n    body.associations = [{\n      to: { id: String(cid) },\n      types: [{ associationCategory: 'HUBSPOT_DEFINED', associationTypeId: 16 }]\n    }];\n  }\n  return JSON.stringify(body);\n})() }}",
+        "options": {}
+      },
+      "credentials": {
+        "hubspotAppToken": {
+          "id": "<REDACTED_HUBSPOTAPPTOKEN_ID>",
+          "name": "HubSpot Service Key account"
+        }
+      }
+    },
+    {
+      "id": "a1000001-0000-4000-8000-000000000031",
+      "name": "Set Ack Hubspot",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "alwaysOutputData": true,
+      "position": [
+        3568,
+        192
+      ],
+      "parameters": {
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "cb9M7OzfI3bqKnke"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "callSid",
+              "keyValue": "={{ $('Normalize').first().json.callSid }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "ack_hubspot": true
+          },
+          "schema": [
+            {
+              "id": "ack_hubspot",
+              "displayName": "ack_hubspot",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "a1000001-0000-4000-8000-000000000032",
+      "name": "ack_resend_false",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "alwaysOutputData": false,
+      "position": [
+        2704,
+        608
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "a3",
+              "leftValue": "={{ ($('Bump Retry Count').isExecuted ? $('Bump Retry Count').first().json : $('Insert Dedup Row').first().json).ack_resend }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "false",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      }
+    },
+    {
+      "id": "a1000001-0000-4000-8000-000000000033",
+      "name": "has_email",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "alwaysOutputData": false,
+      "position": [
+        2944,
+        608
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "e1",
+              "leftValue": "={{ $json.cleaned_email || $('Join Outcome').first().json.contact.email }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      }
+    },
+    {
+      "id": "a1000001-0000-4000-8000-000000000034",
+      "name": "skipped_no_email",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "alwaysOutputData": true,
+      "position": [
+        3216,
+        752
+      ],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "k2",
+              "name": "skipped",
+              "value": "no_email",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "a1000001-0000-4000-8000-000000000035",
+      "name": "Build Resend HTML",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "alwaysOutputData": true,
+      "position": [
+        3200,
+        576
+      ],
+      "parameters": {
+        "jsCode": "const j = $('Join Outcome').first().json;\nconst s = $input.first().json;\nconst brief = s.dispatch_brief ?? j.situation_summary ?? '';\nconst language = s.language ?? j.language ?? 'en';\nconst contact = j.contact ?? {};\nconst o = j.outcome ?? {};\nconst isBooked = o.booked === true || s.post_call_booked === true;\nconst esc = (str) => String(str ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\"/g, '&quot;');\nconst name = esc(contact.name || 'there');\nconst calUrl = 'https://cal.com/rigel-cabaya-56hsmn/book';\n\nconst es = language === 'es';\nlet badge, badgeBg, badgeBorder, badgeColor, headline, intro, steps;\n\nconst handoffCall = (o.tool_calls ?? []).find(t => t.name === 'handoff_to_human');\nconst safetyGiven = handoffCall ? handoffCall.args?.safety_instructions_given === true : false;\nconst handoffSummary = j.handoff_summary || handoffCall?.args?.situation_summary || '';\nconst safetyRecap = handoffSummary\n  ? (es ? 'Contexto de seguridad de tu llamada: ' : 'Safety context from your call: ') + esc(handoffSummary)\n  : null;\n\nif (o.handoff) {\n  if (es) {\n    badge = 'ESCALADO A NUESTRO T\u00c9CNICO'; badgeBg = '#fdeae1'; badgeBorder = '#b53a0c'; badgeColor = '#b53a0c';\n    headline = 'Hola ' + name + ' \u2014 un t\u00e9cnico se comunicar\u00e1 contigo pronto.';\n    intro = 'Tu llamada fue escalada a nuestro t\u00e9cnico de guardia. Te devolver\u00e1 la llamada al n\u00famero que nos diste lo antes posible. Si se trata de una emergencia, llama a nuestra l\u00ednea 24/7 al (512) 555-0148.';\n    steps = ['Un t\u00e9cnico de guardia recibi\u00f3 los detalles de tu llamada.', 'Te devolver\u00e1 la llamada al n\u00famero que nos diste.', 'Para emergencias: llama al (512) 555-0148 \u2014 disponible 24/7.'];\n    if (safetyGiven && safetyRecap) steps.push(safetyRecap);\n  } else {\n    badge = 'ESCALATED TO OUR ON-CALL TECH'; badgeBg = '#fdeae1'; badgeBorder = '#b53a0c'; badgeColor = '#b53a0c';\n    headline = 'Got it, ' + name + ' \u2014 our on-call tech will call you shortly.';\n    intro = 'Your call was escalated to our on-call technician. They will call you back at the number you gave us as soon as possible. If this is an emergency, call our 24/7 line at (512) 555-0148.';\n    steps = ['An on-call tech received the details of your call.', 'They will call you back at the number you gave us.', 'For emergencies: call (512) 555-0148 \u2014 we answer 24/7.'];\n    if (safetyGiven && safetyRecap) steps.push(safetyRecap);\n  }\n} else if (isBooked) {\n  const bookedCall = (o.tool_calls ?? []).find(t => t.name === 'book_appointment' && String(t.result ?? '').startsWith('booked:'));\n  const startIso = bookedCall ? bookedCall.result.slice('booked:'.length) : '';\n  let when = '';\n  try { when = new Date(startIso).toLocaleString(es ? 'es-MX' : 'en-US', { timeZone: 'America/Chicago', weekday: 'long', month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit' }); } catch (e) { when = startIso; }\n  const service = esc(contact.service ?? (es ? 'su servicio' : 'your service'));\n  if (es) {\n    badge = 'CITA CONFIRMADA'; badgeBg = '#e4f3e8'; badgeBorder = '#1b7339'; badgeColor = '#1b7339';\n    headline = 'Listo, ' + name + ' \u2014 tu cita est\u00e1 agendada.';\n    intro = 'Agendamos ' + service + ' para el ' + when + ' (hora de Austin). Tu ventana de llegada es de 2 horas; te enviaremos un mensaje con el nombre del t\u00e9cnico antes de que llegue.';\n    steps = ['Servicio: ' + service + '.', 'Fecha: ' + when + ' (hora de Austin).', 'Diagn\u00f3stico de $89, sin cargo si haces la reparaci\u00f3n.'];\n  } else {\n    badge = 'APPOINTMENT CONFIRMED'; badgeBg = '#e4f3e8'; badgeBorder = '#1b7339'; badgeColor = '#1b7339';\n    headline = 'Got it, ' + name + ' \u2014 your appointment is booked.';\n    intro = 'We booked ' + service + ' for ' + when + ' (Austin time). Your arrival window is 2 hours; you will get a text with your tech\\'s name before we arrive.';\n    steps = ['Service: ' + service + '.', 'When: ' + when + ' (Austin time).', '$89 diagnostic, waived with repair \u2014 no after-hours markups.'];\n  }\n} else if (o.captured) {\n  if (es) {\n    badge = 'SOLICITUD RECIBIDA'; badgeBg = '#fcf6ed'; badgeBorder = '#d6cdbf'; badgeColor = '#4d4740';\n    headline = 'Hola ' + name + ' \u2014 registramos tus datos.';\n    intro = 'Nuestra oficina te devolver\u00e1 la llamada. Si prefieres elegir tu propio horario de 2 horas ahora mismo, usa el bot\u00f3n de abajo:';\n    steps = ['La oficina te llamar\u00e1 de vuelta.', 'El diagn\u00f3stico es de $89, sin cargo si haces la reparaci\u00f3n.', 'Atendemos las \u00e1reas del sur de Austin: 78704, 78744, 78745, 78748, 78749.'];\n  } else {\n    badge = 'REQUEST RECEIVED'; badgeBg = '#fcf6ed'; badgeBorder = '#d6cdbf'; badgeColor = '#4d4740';\n    headline = 'Got it, ' + name + ' \u2014 we have your details.';\n    intro = 'Our office will call you back. If you would rather pick your own 2-hour arrival window right now, use the button below:';\n    steps = ['The office will call you back.', '$89 diagnostic, waived with repair.', 'We serve South Austin ZIPs: 78704, 78744, 78745, 78748, 78749.'];\n  }\n} else {\n  if (es) {\n    badge = 'LLAMADA REGISTRADA'; badgeBg = '#fcf6ed'; badgeBorder = '#d6cdbf'; badgeColor = '#4d4740';\n    headline = 'Hola ' + name + ' \u2014 recibimos tu llamada.';\n    intro = 'Gracias por llamar a Salazar Air & Cooling. Nuestro equipo revisar\u00e1 tu mensaje y te contactar\u00e1 si necesitamos m\u00e1s detalles.';\n    steps = ['Registramos tu llamada.', 'Un miembro del equipo la revisar\u00e1.', '\u00bfNecesitas ayuda ahora? Llama al (512) 555-0148.'];\n  } else {\n    badge = 'CALL LOGGED'; badgeBg = '#fcf6ed'; badgeBorder = '#d6cdbf'; badgeColor = '#4d4740';\n    headline = 'Got it, ' + name + ' \u2014 we received your call.';\n    intro = 'Thanks for calling Salazar Air & Cooling. Our team will review your message and reach out if we need more details.';\n    steps = ['We logged your call.', 'A team member will review it.', 'Need help now? Call (512) 555-0148.'];\n  }\n}\n\nconst ctaHtml = (!isBooked && !o.handoff)\n  ? '<div style=\"padding-top:20px;\"><a href=\"' + calUrl + '\" style=\"display:inline-block;background:#00669d;color:#ffffff;text-decoration:none;font-family:-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,Arial,sans-serif;font-size:14px;font-weight:500;padding:11px 20px;border-radius:8px;\">' + (es ? 'Elegir horario en l\u00ednea' : 'Pick a 2-hour window online') + '</a></div>'\n  : '';\n\nconst stepsHtml = steps.map((text, i) => {\n  const border = i < steps.length - 1 ? 'border-bottom:1px solid #d6cdbf;' : '';\n  return '<tr><td width=\"34\" valign=\"top\" style=\"width:34px;' + border + 'padding:14px 0;font-family:ui-monospace,Consolas,monospace;font-size:10px;line-height:1.9;letter-spacing:0.06em;color:#00669d;\">0' + (i + 1) + '</td><td valign=\"top\" style=\"' + border + 'padding:14px 0;font-family:-apple-system,BlinkMacSystemFont,\\'Segoe UI\\',Roboto,Arial,sans-serif;font-size:13.5px;line-height:1.6;font-weight:400;color:#4d4740;\">' + text + '</td></tr>';\n}).join('');\n\nconst html = '<!DOCTYPE html>\\n<html lang=\"' + (es ? 'es' : 'en') + '\">\\n<head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><meta name=\"color-scheme\" content=\"light\"></head>\\n<body style=\"margin:0;padding:0;background:#ffffff;\">\\n<table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" style=\"width:100%;background:#ffffff;border-collapse:collapse;\">\\n  <tr><td align=\"center\" style=\"background:#ffffff;padding:28px 16px;font-family:-apple-system,BlinkMacSystemFont,\\'Segoe UI\\',Roboto,Arial,sans-serif;\">\\n    <table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" style=\"width:100%;max-width:600px;border-collapse:separate;border-spacing:0;background:#ffffff;border:1px solid #d6cdbf;border-radius:10px;overflow:hidden;\">\\n      <tr><td bgcolor=\"#00669d\" style=\"background:#00669d;padding:20px 32px;\"><div style=\"font-family:-apple-system,BlinkMacSystemFont,\\'Segoe UI\\',Roboto,Arial,sans-serif;font-size:17px;line-height:1.3;font-weight:500;color:#ffffff;letter-spacing:-0.01em;\">Salazar Air &amp; Cooling</div><div style=\"font-family:ui-monospace,Consolas,monospace;font-size:10.5px;line-height:1.4;color:#d7edf9;letter-spacing:0.06em;padding-top:6px;\">South Austin &middot; Family-run since 2011</div></td></tr>\\n      <tr><td style=\"background:#ffffff;padding:34px 32px 30px;\"><table role=\"presentation\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" style=\"border-collapse:separate;\"><tr><td style=\"background:' + badgeBg + ';border:1px solid ' + badgeBorder + ';border-radius:8px;padding:5px 10px;font-family:ui-monospace,Consolas,monospace;font-size:9.5px;line-height:1.3;letter-spacing:0.1em;color:' + badgeColor + ';\">' + badge + '</td></tr></table>\\n        <h1 style=\"margin:20px 0 14px;font-family:-apple-system,BlinkMacSystemFont,\\'Segoe UI\\',Roboto,Arial,sans-serif;font-size:26px;line-height:1.25;font-weight:300;color:#12100e;letter-spacing:-0.015em;\">' + headline + '</h1>\\n        <p style=\"margin:0;font-family:-apple-system,BlinkMacSystemFont,\\'Segoe UI\\',Roboto,Arial,sans-serif;font-size:15px;line-height:1.7;font-weight:400;color:#4d4740;\">' + intro + '</p>' + ctaHtml + '</td></tr>\\n      <tr><td style=\"background:#ffffff;padding:32px 32px 30px;\"><div style=\"font-family:ui-monospace,Consolas,monospace;font-size:10px;line-height:1.3;letter-spacing:0.14em;color:#4d4740;padding-bottom:16px;\">' + (es ? 'QU\u00c9 ESPERAR' : 'WHAT TO EXPECT') + '</div><table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" style=\"width:100%;border-collapse:collapse;\">' + stepsHtml + '</table></td></tr>\\n      <tr><td bgcolor=\"#fcf6ed\" style=\"background:#fcf6ed;border-top:1px solid #d6cdbf;padding:26px 32px 28px;\"><div style=\"font-family:-apple-system,BlinkMacSystemFont,\\'Segoe UI\\',Roboto,Arial,sans-serif;font-size:13px;line-height:1.4;font-weight:500;color:#12100e;padding-bottom:8px;\">' + (es ? '\u00bfNecesitas hablar con alguien?' : 'Need to talk to someone?') + '</div><div style=\"font-family:-apple-system,BlinkMacSystemFont,\\'Segoe UI\\',Roboto,Arial,sans-serif;font-size:12px;line-height:1.7;font-weight:400;color:#4d4740;\">' + (es ? 'Llama a' : 'Call') + ' <a href=\"tel:+15125550148\" style=\"font-family:ui-monospace,Consolas,monospace;font-size:12px;color:#00669d;text-decoration:none;\">(512) 555-0148</a> &middot; ' + (es ? 'Lun&ndash;S\u00e1b 7 AM&ndash;7 PM &middot; Emergencias 24/7' : 'Mon&ndash;Sat 7 AM&ndash;7 PM &middot; Emergency line 24/7') + '</div><div style=\"font-family:-apple-system,BlinkMacSystemFont,\\'Segoe UI\\',Roboto,Arial,sans-serif;font-size:11.5px;line-height:1.7;font-weight:400;color:#4d4740;padding-top:12px;\">Salazar Air &amp; Cooling &middot; 2417 Ferndale Ln, Suite B, Austin, TX 78745</div><div style=\"font-family:ui-monospace,Consolas,monospace;font-size:10.5px;line-height:1.7;color:#4d4740;letter-spacing:0.02em;padding-top:10px;\">' + (es ? '\u00c1rea de servicio: sur de Austin, c\u00f3digos 78704, 78744, 78745, 78748, 78749 &middot; TACLA #00000 (demo)' : 'Service area: South Austin ZIPs 78704, 78744, 78745, 78748, 78749 &middot; TACLA #00000 (demo)') + '</div></td></tr>\\n    </table>\\n  </td></tr>\\n</table>\\n</body>\\n</html>';\n\nlet subject;\nif (o.handoff) subject = es ? 'Tu solicitud est\u00e1 con nuestro t\u00e9cnico \u2014 Salazar Air & Cooling' : 'Your request is with our on-call tech \u2014 Salazar Air & Cooling';\nelse if (isBooked) subject = es ? 'Tu cita est\u00e1 confirmada \u2014 Salazar Air & Cooling' : 'Your appointment is confirmed \u2014 Salazar Air & Cooling';\nelse if (o.captured) subject = es ? 'Registramos tu solicitud \u2014 Salazar Air & Cooling' : 'We received your request \u2014 Salazar Air & Cooling';\nelse subject = es ? 'Recibimos tu llamada \u2014 Salazar Air & Cooling' : 'We received your call \u2014 Salazar Air & Cooling';\n\nconst toEmail = (s.cleaned_email || contact.email || '').trim();\nreturn [{ json: { subject, html, to: toEmail, language: es ? 'es' : 'en' } }];"
+      }
+    },
+    {
+      "id": "a1000001-0000-4000-8000-000000000036",
+      "name": "Resend Send Email",
+      "webhookId": "07f5a1d7-6cdc-4004-8551-11994593f1e3",
+      "type": "n8n-nodes-resend.resend",
+      "typeVersion": 2,
+      "alwaysOutputData": true,
+      "onError": "continueErrorOutput",
+      "position": [
+        3392,
+        560
+      ],
+      "parameters": {
+        "authentication": "apiKey",
+        "from": "Salazar Air & Cooling <onboarding@resend.dev>",
+        "to": "={{ $json.to }}",
+        "subject": "={{ $json.subject }}",
+        "html": "={{ $json.html }}",
+        "additionalOptions": {}
+      },
+      "credentials": {
+        "resendApi": {
+          "id": "<REDACTED_RESENDAPI_ID>",
+          "name": "Resend account"
+        }
+      }
+    },
+    {
+      "id": "a1000001-0000-4000-8000-000000000037",
+      "name": "Set Ack Resend",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "alwaysOutputData": true,
+      "position": [
+        3664,
+        656
+      ],
+      "parameters": {
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "cb9M7OzfI3bqKnke"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "callSid",
+              "keyValue": "={{ $('Normalize').first().json.callSid }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "ack_resend": true
+          },
+          "schema": [
+            {
+              "id": "ack_resend",
+              "displayName": "ack_resend",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "a1000001-0000-4000-8000-000000000038",
+      "name": "Merge Branches",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "alwaysOutputData": true,
+      "position": [
+        3952,
+        -128
+      ],
+      "parameters": {
+        "numberInputs": 3
+      }
+    },
+    {
+      "id": "a1000001-0000-4000-8000-000000000039",
+      "name": "Finalize Read",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "executeOnce": true,
+      "alwaysOutputData": true,
+      "position": [
+        4160,
+        -64
+      ],
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "cb9M7OzfI3bqKnke"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "callSid",
+              "keyValue": "={{ $('Normalize').first().json.callSid }}"
+            },
+            {
+              "keyName": "created_at",
+              "condition": "gt",
+              "keyValue": "={{ $now.minus({ hours: 24 }).toISO() }}"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "a1000001-0000-4000-8000-000000000040",
+      "name": "Evaluate Acks",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "alwaysOutputData": true,
+      "position": [
+        4400,
+        -64
+      ],
+      "parameters": {
+        "jsCode": "const row = $input.first().json ?? {};\nconst all_acked = Boolean(row.ack_slack && row.ack_hubspot && row.ack_resend);\nreturn [{ json: { all_acked, callSid: row.callSid ?? null, outcome_booked: $('Join Outcome').first().json.outcome.booked } }];"
+      }
+    },
+    {
+      "id": "a1000001-0000-4000-8000-000000000041",
+      "name": "all_acked",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "alwaysOutputData": false,
+      "position": [
+        4640,
+        -64
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "f1",
+              "leftValue": "={{ $json.all_acked }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      }
+    },
+    {
+      "id": "a1000001-0000-4000-8000-000000000042",
+      "name": "Mark Done",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "alwaysOutputData": true,
+      "position": [
+        4880,
+        -64
+      ],
+      "parameters": {
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "cb9M7OzfI3bqKnke"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "callSid",
+              "keyValue": "={{ $('Normalize').first().json.callSid }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "status": "done",
+            "outcome_booked": "={{ $json.outcome_booked }}"
+          },
+          "schema": [
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "outcome_booked",
+              "displayName": "outcome_booked",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "boolean",
+              "readOnly": false,
+              "removed": false
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "a1000001-0000-4000-8000-000000000043",
+      "name": "Health Echo",
+      "webhookId": "727a96bb-3904-45b6-8c54-5aee03da563d",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.2,
+      "position": [
+        -1424,
+        192
+      ],
+      "parameters": {
+        "path": "voice-call-summary/health",
+        "responseMode": "responseNode",
+        "options": {}
+      }
+    },
+    {
+      "id": "a1000001-0000-4000-8000-000000000044",
+      "name": "Get Call Absorb",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "alwaysOutputData": false,
+      "position": [
+        240,
+        -496
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "a1000001-0000-4000-8000-000000000045",
+      "name": "Ack Webhook",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        -1392,
+        -128
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={\"received\": true}",
+        "options": {}
+      }
+    },
+    {
+      "id": "a1000001-0000-4000-8000-000000000046",
+      "name": "Health Ack",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        -1184,
+        224
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={\"ok\": true, \"workflow\": \"voice-call-summary\"}",
+        "options": {}
+      }
+    },
+    {
+      "id": "8321fa23-2a7f-4de5-94ab-4b8852ebafc5",
+      "name": "Needs Fallback Booking?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2668,
+        -592
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "nb1",
+              "leftValue": "={{ $('Join Outcome').first().json.outcome.booked === false && $('Join Outcome').first().json.outcome.handoff !== true && Number($json.booking_confidence || 0) >= 0.8 && !!$json.requested_date && !!$json.requested_window && !!$json.cleaned_email }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "25d0aeee-dca2-4be2-8889-15c13cf905b6",
+      "name": "Post-Call Cal.com Booking",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "onError": "continueRegularOutput",
+      "position": [
+        2888,
+        -712
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ ($env.CAL_API_BASE || 'https://api.cal.com/v2') + '/bookings' }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "calApi",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "cal-api-version",
+              "value": "2026-02-25"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ start: $json.requested_date + 'T' + $json.requested_window + ':00.000-06:00', eventTypeId: 8112308, attendee: { name: $('Join Outcome').first().json.contact?.name || 'Customer', email: $json.cleaned_email, timeZone: 'America/Chicago' } }) }}",
+        "options": {
+          "timeout": 10000
+        }
+      },
+      "credentials": {
+        "calApi": {
+          "id": "<REDACTED_CALAPI_ID>",
+          "name": "Cal account"
+        }
+      }
+    },
+    {
+      "id": "538cc461-6c60-497e-97a2-693054b6d563",
+      "name": "Apply Post-Call Booking",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3108,
+        -712
+      ],
+      "parameters": {
+        "jsCode": "const base = $('7c-ok').first().json;\nconst cal = $input.first().json || {};\nconst ok = cal.status === 'success' || !!cal.data?.uid || !!cal.data?.id;\nreturn [{ json: { ...base, post_call_booked: ok, post_call_booking_uid: cal.data?.uid ?? null } }];"
+      }
+    },
+    {
+      "id": "2c5b3c75-58aa-4e07-950a-76b4436f79d3",
+      "name": "Note - 1 Intake & Dedup",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -1666,
+        -690
+      ],
+      "parameters": {
+        "content": "## 1. Webhook Intake, Auth & Idempotency\n- Verifies `X-Booking-Secret` (`gate_ok`)\n- Filters short/dropped calls (`no_drop`)\n- Locks `callSid` in `voice_calls_dedup` so retries never double-send",
+        "width": 3576,
+        "height": 1064,
+        "color": 5
+      }
+    },
+    {
+      "id": "b8a7e362-10eb-4439-8fcc-7e0b6312b936",
+      "name": "Note - 2 Ledger & AI Summary",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        654,
+        -882
+      ],
+      "parameters": {
+        "content": "## 2. Ledger Join & AI Dispatch Brief (Level 2 Email Cleanup)\n- Joins mid-call tool results (`vapi_tool_ledger`)\n- Extracts `dispatch_brief`, `sentiment`, `language`, `cleaned_email`, and `booking_confidence`",
+        "width": 2024,
+        "height": 840,
+        "color": 6
+      }
+    },
+    {
+      "id": "020b2e3a-7ef7-48d6-aa44-8b394a2055f4",
+      "name": "Note - 3 Post-Call Booking Fallback",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2618,
+        -842
+      ],
+      "parameters": {
+        "content": "## 3. Confidence-Gated Post-Call Booking\n- Runs ONLY if live booking failed AND `booking_confidence >= 0.8`\n- Attempts Cal.com `/v2/bookings` from transcript\n- Marks `post_call_booked` for downstream Slack & Email",
+        "width": 720,
+        "height": 400,
+        "color": 1
+      }
+    },
+    {
+      "id": "bd9d38f8-0f20-498f-9c09-9a8e9937eb69",
+      "name": "Note - 4 Slack Booked Alert",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2654,
+        -530
+      ],
+      "parameters": {
+        "content": "## 4. Slack #leads (Booked Only)\n- Fires ONLY when `outcome.booked === true` or `post_call_booked === true`\n- Posts uniform 1-line confirmation card",
+        "width": 1000,
+        "height": 280,
+        "color": 4
+      }
+    },
+    {
+      "id": "bf1b7d34-75bf-4097-a42e-ca60957a62ac",
+      "name": "Note - 5 HubSpot CRM",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2638,
+        -130
+      ],
+      "parameters": {
+        "content": "## 5. HubSpot CRM (Contact + Ticket)\n- Upserts Contact by `email` (or creates by `phone`) with `service`, `issue`, `unit_age`, `safety_flag`, `ai_lead`, `submitted_at`\n- Logs linked Dispatch Ticket",
+        "width": 1160,
+        "height": 504,
+        "color": 3
+      }
+    },
+    {
+      "id": "c5983abc-2eb3-4e26-b011-5fb0c714b72e",
+      "name": "Note - 6 Resend Email",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2654,
+        430
+      ],
+      "parameters": {
+        "content": "## 6. Resend Branded Email (Booked vs. Recovery)\n- **Booked:** Confirmation card (NO booking link)\n- **Not Booked:** Recovery card WITH Cal.com 2-hr window CTA\n- Bilingual EN/ES templates",
+        "width": 1240,
+        "height": 472,
+        "color": 2
+      }
+    },
+    {
+      "id": "31fac537-865d-4f08-b047-074e0b296437",
+      "name": "Note - 7 Finalize",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        3902,
+        -258
+      ],
+      "parameters": {
+        "content": "## 7. Finalize & Mark Done\n- Merges all 3 branches and marks `voice_calls_dedup.status = done` once all acks succeed",
+        "width": 1208,
+        "height": 344,
+        "color": 7
+      }
+    }
+  ],
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Ack Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "gate_ok": {
+      "main": [
+        [
+          {
+            "node": "Parse Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "gate_rejected",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Webhook": {
+      "main": [
+        [
+          {
+            "node": "missing_callSid",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "missing_callSid": {
+      "main": [
+        [
+          {
+            "node": "Vapi Get Call",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Normalize",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Vapi Get Call": {
+      "main": [
+        [
+          {
+            "node": "Get Call Absorb",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Get Call Absorb",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize": {
+      "main": [
+        [
+          {
+            "node": "no_drop",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "no_drop": {
+      "main": [
+        [
+          {
+            "node": "Ledger Get",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "dropped",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ledger Get": {
+      "main": [
+        [
+          {
+            "node": "Join Outcome",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Join Outcome": {
+      "main": [
+        [
+          {
+            "node": "Dedup Get",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Dedup Get": {
+      "main": [
+        [
+          {
+            "node": "Route Dedup",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route Dedup": {
+      "main": [
+        [
+          {
+            "node": "Insert Dedup Row",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [],
+        [
+          {
+            "node": "Bump Retry Count",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Insert Dedup Row": {
+      "main": [
+        [
+          {
+            "node": "has_transcript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Bump Retry Count": {
+      "main": [
+        [
+          {
+            "node": "has_transcript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "has_transcript": {
+      "main": [
+        [
+          {
+            "node": "Summarize Call",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "7c-fallback",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Summarize Call": {
+      "main": [
+        [
+          {
+            "node": "7c-ok",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "7c-fallback",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "7c-ok": {
+      "main": [
+        [
+          {
+            "node": "Needs Fallback Booking?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "7c-fallback": {
+      "main": [
+        [
+          {
+            "node": "ack_slack_false",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "ack_hubspot_false",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "ack_resend_false",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "ack_slack_false": {
+      "main": [
+        [
+          {
+            "node": "Slack Post Leads",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Merge Branches",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Slack Post Leads": {
+      "main": [
+        [
+          {
+            "node": "Slack Ok Check",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Merge Branches",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Slack Ok Check": {
+      "main": [
+        [
+          {
+            "node": "Set Ack Slack",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Merge Branches",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set Ack Slack": {
+      "main": [
+        [
+          {
+            "node": "Merge Branches",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "ack_hubspot_false": {
+      "main": [
+        [
+          {
+            "node": "has_phone",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Merge Branches",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "has_phone": {
+      "main": [
+        [
+          {
+            "node": "HubSpot Contact Upsert",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "skipped_no_phone",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "skipped_no_phone": {
+      "main": [
+        [
+          {
+            "node": "Set Ack Hubspot",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HubSpot Contact Upsert": {
+      "main": [
+        [
+          {
+            "node": "HubSpot Summary Ticket",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Merge Branches",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "HubSpot Summary Ticket": {
+      "main": [
+        [
+          {
+            "node": "Set Ack Hubspot",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Merge Branches",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Set Ack Hubspot": {
+      "main": [
+        [
+          {
+            "node": "Merge Branches",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "ack_resend_false": {
+      "main": [
+        [
+          {
+            "node": "has_email",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Merge Branches",
+            "type": "main",
+            "index": 2
+          }
+        ]
+      ]
+    },
+    "has_email": {
+      "main": [
+        [
+          {
+            "node": "Build Resend HTML",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "skipped_no_email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "skipped_no_email": {
+      "main": [
+        [
+          {
+            "node": "Set Ack Resend",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Resend HTML": {
+      "main": [
+        [
+          {
+            "node": "Resend Send Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Resend Send Email": {
+      "main": [
+        [
+          {
+            "node": "Set Ack Resend",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Merge Branches",
+            "type": "main",
+            "index": 2
+          }
+        ]
+      ]
+    },
+    "Set Ack Resend": {
+      "main": [
+        [
+          {
+            "node": "Merge Branches",
+            "type": "main",
+            "index": 2
+          }
+        ]
+      ]
+    },
+    "Merge Branches": {
+      "main": [
+        [
+          {
+            "node": "Finalize Read",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Finalize Read": {
+      "main": [
+        [
+          {
+            "node": "Evaluate Acks",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Evaluate Acks": {
+      "main": [
+        [
+          {
+            "node": "all_acked",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "all_acked": {
+      "main": [
+        [
+          {
+            "node": "Mark Done",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Summarize Call",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structured Output Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Summarize Call",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Health Echo": {
+      "main": [
+        [
+          {
+            "node": "Health Ack",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ack Webhook": {
+      "main": [
+        [
+          {
+            "node": "gate_ok",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Call Absorb": {
+      "main": [
+        [
+          {
+            "node": "Normalize",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Needs Fallback Booking?": {
+      "main": [
+        [
+          {
+            "node": "Post-Call Cal.com Booking",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "ack_slack_false",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "ack_hubspot_false",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "ack_resend_false",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Post-Call Cal.com Booking": {
+      "main": [
+        [
+          {
+            "node": "Apply Post-Call Booking",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Apply Post-Call Booking": {
+      "main": [
+        [
+          {
+            "node": "ack_slack_false",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "ack_hubspot_false",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "ack_resend_false",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "errorWorkflow": "6mIf4u6RqTtcjMNT",
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  }
+}

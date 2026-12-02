@@ -10,8 +10,17 @@ export const POST: APIRoute = ({ request, locals }) => {
   // Astro 7 + @astrojs/cloudflare 14: locals.runtime.ctx was removed; the ExecutionContext is
   // locals.cfContext. Its waitUntil keeps the n8n POST alive after the visitor's reply is sent.
   const ctx = locals.cfContext;
+  let recoveryWebhookUrl: string | undefined;
+  try {
+    if (N8N_WEBHOOK_URL) {
+      recoveryWebhookUrl = new URL("/webhook/form-lead-recovery", N8N_WEBHOOK_URL).href;
+    }
+  } catch {
+    recoveryWebhookUrl = undefined;
+  }
   return handleBook(request, {
     webhookUrl: N8N_WEBHOOK_URL,
+    recoveryWebhookUrl,
     secret: BOOKING_SECRET,
     calUrl: CAL_BOOK_URL,
     fetch: (input, init) => fetch(input, init),

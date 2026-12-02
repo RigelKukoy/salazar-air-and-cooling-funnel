@@ -1,0 +1,449 @@
+{
+  "name": "Vapi-tools",
+  "nodes": [
+    {
+      "id": "a1000000-0000-4000-8000-000000000001",
+      "name": "Webhook",
+      "webhookId": "856c62b4-eca9-43de-bd22-6bfa50c07940",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.2,
+      "position": [
+        -620,
+        -40
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "vapi-tools",
+        "responseMode": "responseNode",
+        "options": {}
+      }
+    },
+    {
+      "id": "a1000000-0000-4000-8000-000000000002",
+      "name": "Parse Tool Calls",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -400,
+        -40
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const body = $input.first().json.body ?? {};\nconst message = body.message ?? {};\nconst callId = message?.call?.id ?? null;\nconst callSid = message?.call?.transport?.callSid ?? null;\nconst toolCallList = message?.toolCallList ?? [];\nreturn [{ json: { callId, callSid, toolCallList, needs_get_call: !callSid && Boolean(callId) } }];"
+      }
+    },
+    {
+      "id": "a1000000-0000-4000-8000-000000000003",
+      "name": "missing_callSid",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        -180,
+        -40
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "c1",
+              "leftValue": "={{ $json.needs_get_call }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "a1000000-0000-4000-8000-000000000004",
+      "name": "Vapi Get Call",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "onError": "continueErrorOutput",
+      "position": [
+        40,
+        -200
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "={{ 'https://api.vapi.ai/call/' + $json.callId }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 10000
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "<REDACTED_HTTPHEADERAUTH_ID>",
+          "name": "Vapi Header Auth"
+        }
+      }
+    },
+    {
+      "id": "a1000000-0000-4000-8000-000000000005",
+      "name": "Validate & Prepare Calls",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        280,
+        -40
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const parsed = $('Parse Tool Calls').first().json;\nconst getCall = $('Vapi Get Call').isExecuted ? ($('Vapi Get Call').first().json ?? null) : null;\nlet callSid = parsed.callSid ?? (getCall ? getCall.transport?.callSid ?? null : null);\nconst toolCallList = parsed.toolCallList ?? [];\n\nconst ZIP_RE = /^787(04|44|45|48|49)$/;\nconst PHONE_RE = /^\\+?[0-9 ()\\-]{10,15}$/;\nconst EMAIL_RE = /^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$/;\nconst HANDOFF_ZIP_RE = /^\\d{5}$/;\nconst SERVICES = ['AC Repair & Emergency', 'Maintenance & Cleaning', 'New Unit Quote'];\nconst WINDOWS = ['08:00', '10:00', '12:00', '14:00', '16:00'];\nconst UNIT_AGE = ['under_5', '5_to_10', '10_plus', 'not_sure'];\nconst LANGS = ['en', 'es'];\nconst CAPTURE_REASONS = ['booking_failed', 'caller_not_ready', 'question_for_office', 'no_suitable_window', 'other'];\nconst CALLBACK_TIMES = ['asap', 'morning', 'afternoon', 'evening'];\nconst HANDOFF_REASONS = ['safety_hazard', 'caller_demands_human', 'agent_cannot_answer', 'distressed_caller'];\nconst URGENCY = ['emergency', 'high', 'normal'];\n\nfunction invalid(field) { return 'invalid:' + field; }\n\nfunction checkCommon(args, toolName) {\n  if (!args || typeof args !== 'object') return invalid('arguments');\n  const name = args.name;\n  if (typeof name !== 'string' || name.trim().length < 2 || name.trim().length > 80) return invalid('name');\n  if (typeof args.callback_phone !== 'string' || !PHONE_RE.test(args.callback_phone)) return invalid('callback_phone');\n  if (toolName !== 'handoff_to_human') {\n    if (typeof args.zip !== 'string' || !ZIP_RE.test(args.zip)) return invalid('zip');\n  } else {\n    if (args.zip !== undefined && (typeof args.zip !== 'string' || !HANDOFF_ZIP_RE.test(args.zip))) return invalid('zip');\n  }\n  if (args.email !== undefined && args.email !== null) {\n    if (typeof args.email !== 'string' || !EMAIL_RE.test(args.email)) return invalid('email');\n  }\n  if (args.unit_age !== undefined && args.unit_age !== null && !UNIT_AGE.includes(args.unit_age)) return invalid('unit_age');\n  if (args.language !== undefined && args.language !== null && !LANGS.includes(args.language)) return invalid('language');\n  if (args.after_hours !== undefined && args.after_hours !== null && typeof args.after_hours !== 'boolean') return invalid('after_hours');\n  return null;\n}\n\nfunction checkBusinessRules(args) {\n  if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(args.preferred_date)) return invalid('preferred_date');\n  const start = DateTime.fromISO(args.preferred_date + 'T' + args.arrival_window + ':00', { zone: 'America/Chicago' });\n  if (!start.isValid) return invalid('preferred_date');\n  if (start.weekday === 7) return invalid('preferred_date');\n  const windowEnd = start.plus({ hours: 2 });\n  if (windowEnd.hour > 19 || (windowEnd.hour === 19 && windowEnd.minute > 0)) return invalid('arrival_window');\n  const nowCt = DateTime.now().setZone('America/Chicago');\n  if (start <= nowCt) return invalid('preferred_date');\n  if (start.hasSame(nowCt, 'day')) {\n    const twoHours = start.diff(nowCt, 'hours').hours;\n    if (twoHours < 2) return invalid('preferred_date');\n  }\n  return null;\n}\n\nconst out = [];\nfor (const tc of toolCallList) {\n  const toolCallId = tc.id ?? null;\n  const fn = tc.function ?? {};\n  const toolName = fn.name ?? null;\n  let args = fn.arguments ?? {};\n  if (typeof args === 'string') { try { args = JSON.parse(args); } catch (e) { args = {}; } }\n  const base = { toolCallId, callSid, toolName, args, ledger_id: (function(){return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function(c){var r = Math.random()*16|0, v = c === 'x' ? r : (r&0x3|0x8);return v.toString(16);});})(), needs_calcom: false, result: null };\n  if (!callSid) { out.push({ json: { ...base, result: 'no_callsid' } }); continue; }\n  if (!toolName) { out.push({ json: { ...base, result: invalid('tool_name') } }); continue; }\n  const commonErr = checkCommon(args, toolName);\n  if (commonErr) { out.push({ json: { ...base, result: commonErr } }); continue; }\n  if (toolName === 'book_appointment') {\n    let missing = null;\n    for (const f of ['name', 'callback_phone', 'zip', 'service', 'preferred_date', 'arrival_window']) {\n      if (args[f] === undefined || args[f] === null || args[f] === '') { missing = f; break; }\n    }\n    if (missing) { out.push({ json: { ...base, result: invalid(missing) } }); continue; }\n    if (!SERVICES.includes(args.service)) { out.push({ json: { ...base, result: invalid('service') } }); continue; }\n    if (!WINDOWS.includes(args.arrival_window)) { out.push({ json: { ...base, result: invalid('arrival_window') } }); continue; }\n    if (typeof args.issue_summary === 'string' && args.issue_summary.length > 300) { out.push({ json: { ...base, result: invalid('issue_summary') } }); continue; }\n    const bizErr = checkBusinessRules(args);\n    if (bizErr) { out.push({ json: { ...base, result: bizErr } }); continue; }\n    const calStart = DateTime.fromISO(args.preferred_date + 'T' + args.arrival_window + ':00', { zone: 'America/Chicago' }).toISO();\n    const calBody = { start: calStart, eventTypeId: Number($env.CAL_EVENT_TYPE_ID), attendee: { name: args.name, email: args.email || 'cabaya.rigelray16@gmail.com', timeZone: 'America/Chicago', language: args.language || 'en', phoneNumber: args.callback_phone }, metadata: {}, bookingFieldsResponses: { issue: args.issue_summary || '', unit_age: args.unit_age || 'not_sure' } };\n    out.push({ json: { ...base, needs_calcom: true, cal_start_iso: calStart, cal_body: calBody } });\n  } else if (toolName === 'capture_details') {\n    let missing = null;\n    for (const f of ['name', 'callback_phone', 'zip', 'issue_summary', 'capture_reason']) {\n      if (args[f] === undefined || args[f] === null || args[f] === '') { missing = f; break; }\n    }\n    if (missing) { out.push({ json: { ...base, result: invalid(missing) } }); continue; }\n    if (args.service !== undefined && args.service !== null && !SERVICES.includes(args.service)) { out.push({ json: { ...base, result: invalid('service') } }); continue; }\n    if (typeof args.issue_summary !== 'string' || args.issue_summary.length < 10 || args.issue_summary.length > 500) { out.push({ json: { ...base, result: invalid('issue_summary') } }); continue; }\n    if (!CAPTURE_REASONS.includes(args.capture_reason)) { out.push({ json: { ...base, result: invalid('capture_reason') } }); continue; }\n    if (args.preferred_callback_time !== undefined && args.preferred_callback_time !== null && !CALLBACK_TIMES.includes(args.preferred_callback_time)) { out.push({ json: { ...base, result: invalid('preferred_callback_time') } }); continue; }\n    out.push({ json: { ...base, result: 'captured' } });\n  } else if (toolName === 'handoff_to_human') {\n    let missing = null;\n    for (const f of ['name', 'callback_phone', 'handoff_reason', 'urgency', 'situation_summary']) {\n      if (args[f] === undefined || args[f] === null || args[f] === '') { missing = f; break; }\n    }\n    if (missing) { out.push({ json: { ...base, result: invalid(missing) } }); continue; }\n    if (!HANDOFF_REASONS.includes(args.handoff_reason)) { out.push({ json: { ...base, result: invalid('handoff_reason') } }); continue; }\n    if (!URGENCY.includes(args.urgency)) { out.push({ json: { ...base, result: invalid('urgency') } }); continue; }\n    if (typeof args.situation_summary !== 'string' || args.situation_summary.length < 10 || args.situation_summary.length > 500) { out.push({ json: { ...base, result: invalid('situation_summary') } }); continue; }\n    if (args.handoff_reason === 'safety_hazard' && args.safety_instructions_given !== true) { out.push({ json: { ...base, result: invalid('safety_instructions_given') } }); continue; }\n    out.push({ json: { ...base, result: 'escalated' } });\n  } else {\n    out.push({ json: { ...base, result: invalid('tool_name') } });\n  }\n}\nreturn out;"
+      }
+    },
+    {
+      "id": "a1000000-0000-4000-8000-000000000006",
+      "name": "needs_calcom",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        500,
+        -40
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "c2",
+              "leftValue": "={{ $json.needs_calcom }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "a1000000-0000-4000-8000-000000000007",
+      "name": "Cal.com Create Booking",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "onError": "continueErrorOutput",
+      "position": [
+        720,
+        -200
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ ($env.CAL_API_BASE || 'https://api.cal.com/v2') + '/bookings' }}",
+        "authentication": "predefinedCredentialType",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "cal-api-version",
+              "value": "2026-02-25"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.cal_body) }}",
+        "options": {
+          "timeout": 10000
+        },
+        "nodeCredentialType": "calApi"
+      },
+      "credentials": {
+        "calApi": {
+          "id": "<REDACTED_CALAPI_ID>",
+          "name": "Cal account"
+        }
+      }
+    },
+    {
+      "id": "a1000000-0000-4000-8000-000000000008",
+      "name": "Format Tool Result",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        940,
+        -40
+      ],
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const item = $input.item.json;\nif (item.status === 'success' && item.data) {\n  const prep = $('Validate & Prepare Calls').item.json;\n  return { json: { ...prep, result: 'booked:' + prep.cal_start_iso, booking_uid: item.data.uid } };\n}\nif (item.error) {\n  return { json: { ...item, result: 'calendar_unavailable' } };\n}\nreturn { json: item };"
+      }
+    },
+    {
+      "id": "a1000000-0000-4000-8000-000000000009",
+      "name": "Write Ledger",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1160,
+        -40
+      ],
+      "parameters": {
+        "operation": "insert",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "DBJu0LpGfm8TKhuR"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "callSid": "={{ $json.callSid }}",
+            "toolName": "={{ $json.toolName }}",
+            "args_json": "={{ JSON.stringify($json.args) }}",
+            "result": "={{ $json.result }}",
+            "created_at": "={{ $now.toISO() }}",
+            "ledger_id": "={{ $json.ledger_id }}"
+          },
+          "matchingColumns": [],
+          "schema": []
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "a1000000-0000-4000-8000-00000000000a",
+      "name": "Aggregate Results",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1380,
+        -40
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const src = $('Validate & Prepare Calls').all();\nconst byLedger = {};\nfor (const s of src) byLedger[s.json.ledger_id] = s.json.toolCallId ?? null;\nreturn [{ json: { results: $input.all().map(i => ({ toolCallId: byLedger[i.json.ledger_id] ?? null, result: i.json.result })) } }];"
+      }
+    },
+    {
+      "id": "a1000000-0000-4000-8000-00000000000b",
+      "name": "Respond to Webhook",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        1600,
+        -40
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseCode": 200,
+        "responseBody": "={{ $json }}"
+      }
+    },
+    {
+      "id": "36caa48a-bcf5-472a-a925-0a6fcca83836",
+      "name": "Note - Tool Intake",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -680,
+        -160
+      ],
+      "parameters": {
+        "content": "## 1. Vapi Tool Webhook & Validation\nReceives mid-call tool requests, validates phone/ZIP/future-date business rules, and routes by tool name.",
+        "width": 2520,
+        "height": 280,
+        "color": 5
+      }
+    },
+    {
+      "id": "60bc8695-0cb1-494b-a8d2-2c9a1e430ede",
+      "name": "Note - Cal Booking",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -460,
+        -320
+      ],
+      "parameters": {
+        "content": "## 2. Cal.com Live Booking\nBooks real appointment slots via Cal.com API (`book_appointment`) and handles availability errors.",
+        "width": 1420,
+        "height": 440,
+        "color": 4
+      }
+    },
+    {
+      "id": "c00fc1e0-5473-4712-b859-e00f9b31a06c",
+      "name": "Note - Ledger & Reply",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1100,
+        -160
+      ],
+      "parameters": {
+        "content": "## 3. Tool Ledger & Vapi Response\nLogs every tool call to `vapi_tool_ledger` and returns `results[{toolCallId, result}]` back to Vapi.",
+        "width": 740,
+        "height": 280,
+        "color": 6
+      }
+    }
+  ],
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Parse Tool Calls",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Tool Calls": {
+      "main": [
+        [
+          {
+            "node": "missing_callSid",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "missing_callSid": {
+      "main": [
+        [
+          {
+            "node": "Vapi Get Call",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Validate & Prepare Calls",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Vapi Get Call": {
+      "main": [
+        [
+          {
+            "node": "Validate & Prepare Calls",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Validate & Prepare Calls",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate & Prepare Calls": {
+      "main": [
+        [
+          {
+            "node": "needs_calcom",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "needs_calcom": {
+      "main": [
+        [
+          {
+            "node": "Cal.com Create Booking",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Format Tool Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Cal.com Create Booking": {
+      "main": [
+        [
+          {
+            "node": "Format Tool Result",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Format Tool Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format Tool Result": {
+      "main": [
+        [
+          {
+            "node": "Write Ledger",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write Ledger": {
+      "main": [
+        [
+          {
+            "node": "Aggregate Results",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Aggregate Results": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "errorWorkflow": "6mIf4u6RqTtcjMNT"
+  }
+}

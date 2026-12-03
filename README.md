@@ -73,7 +73,27 @@ flowchart LR
   K["Cal.com BOOKING_CREATED"] --> L["n8n: Cal-Booking-Confirmed -> Email + Slack + HubSpot"]
 ```
 
-![n8n Voice Call Summary Workflow](docs/voice-call-summary-workflow.png)
+![n8n Voice Call Summary Workflow](docs/voice-call-summary-workflow.jpg)
+
+<details>
+<summary><strong>Step-by-Step Workflow Breakdown (7 Stages)</strong></summary>
+
+1. **Webhook Intake, Auth & Idempotency**
+   ![Stage 1: Intake & Auth](docs/voice-step-1-intake.png)
+2. **Ledger Join & AI Dispatch Brief (Level 2 Email Cleanup)**
+   ![Stage 2: Ledger & AI Summary](docs/voice-step-2-ledger-ai.png)
+3. **Confidence-Gated Post-Call Booking (`>= 0.8`)**
+   ![Stage 3: Post-Call Booking](docs/voice-step-3-postcall-booking.png)
+4. **Slack `#leads` (Booked Only)**
+   ![Stage 4: Slack Alert](docs/voice-step-4-slack.png)
+5. **HubSpot CRM (Contact Upsert + Linked Ticket)**
+   ![Stage 5: HubSpot CRM](docs/voice-step-5-hubspot.png)
+6. **Resend Branded Email (Booked vs. Recovery)**
+   ![Stage 6: Resend Email](docs/voice-step-6-resend.png)
+7. **Finalize & Mark Done**
+   ![Stage 7: Finalize](docs/voice-step-7-finalize.png)
+
+</details>
 
 - **Voice Call Summary (sanitized):** [`n8n/voice-call-summary.sanitized.json`](n8n/voice-call-summary.sanitized.json)
 - **Vapi Mid-Call Tools (sanitized):** [`n8n/vapi-tools.sanitized.json`](n8n/vapi-tools.sanitized.json)
